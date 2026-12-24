@@ -14,6 +14,7 @@ export interface Player {
   userId: string;
   username: string;
   avatarUrl?: string;
+  handCount: number;
   hand: Card[];
   handOrder?: string[];
   handOrderCustomized?: boolean;
@@ -39,7 +40,8 @@ export interface IGameState {
   contestId?: string | null;
   currentDealerIndex: number;
   players: Player[];
-  deck: Card[];
+  deckCount: number;
+  revision: number;
   discardPile: Card[];
   turn: number;
   currentPlayerIndex: number;

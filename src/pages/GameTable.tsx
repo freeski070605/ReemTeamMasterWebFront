@@ -791,12 +791,12 @@ const GameTable: React.FC = () => {
       gameState.turn === 1 &&
       gameState.discardPile.length === 0 &&
       gameState.players.length > 0 &&
-      gameState.players.every((p) => p.hand.length === 5);
+      gameState.players.every((p) => p.handCount === 5);
 
     if (!isRoundStartState) return null;
 
     const playersInRound = Math.max(1, gameState.players.length);
-    const cardsPerPlayer = Math.max(0, ...gameState.players.map((player) => player.hand.length));
+    const cardsPerPlayer = Math.max(0, ...gameState.players.map((player) => player.handCount));
     const cardsToDeal = playersInRound * cardsPerPlayer;
 
     const stableHandSignature = [...gameState.players]
@@ -1590,7 +1590,7 @@ const GameTable: React.FC = () => {
   const totalPlayersInRound = Math.max(1, gameState.players.length);
   const cardsPerPlayerAtDeal = Math.max(
     0,
-    ...gameState.players.map((player) => player.hand.length)
+    ...gameState.players.map((player) => player.handCount)
   );
   const totalCardsToDeal = totalPlayersInRound * cardsPerPlayerAtDeal;
   const isRoundPresentationPending =
@@ -1679,7 +1679,7 @@ const GameTable: React.FC = () => {
     const isWinner = placement?.rank === 1 || player.userId === gameState.roundWinnerId;
     const roundNet = getRoundNetForPlayer(gameState, player.userId);
     const handScore = gameState.handScores?.[player.userId];
-    const resolvedHandScore = handScore ?? (player.hand.length === 0 ? 0 : null);
+    const resolvedHandScore = handScore ?? (player.handCount === 0 ? 0 : null);
     const resultLabel = isWinner ? getPlacementWinTypeLabel(gameState, placement?.winType) : "LOSS";
     const statusLabel = isWinner
       ? roundOutcome.headline
@@ -1857,7 +1857,7 @@ const GameTable: React.FC = () => {
     selectedCards.length === 1 &&
     isRestrictedDiscardCard(selectedCards[0]);
   const canDrawFromDeck =
-    isDrawStep && gameState.deck.length > 0 && !hideCardsForPresentation;
+    isDrawStep && gameState.deckCount > 0 && !hideCardsForPresentation;
   const canDrawFromDiscard =
     isDrawStep && gameState.discardPile.length > 0 && !hideCardsForPresentation;
   const canTapDiscardPileToFinishTurn = isDiscardStep && !hideCardsForPresentation;
@@ -2166,7 +2166,7 @@ const GameTable: React.FC = () => {
   ) => {
     if (isRoundEnd) return null;
 
-    const count = getVisibleCardCount(player.userId, player.hand.length);
+    const count = getVisibleCardCount(player.userId, player.handCount);
     if (count <= 0) {
       return <div className="text-[10px] uppercase tracking-[0.2em] text-white/32">Empty</div>;
     }
@@ -2426,7 +2426,7 @@ const GameTable: React.FC = () => {
                   >
                     {player.hitLockCounter > 0
                       ? `Drop Locked ${player.hitLockCounter}`
-                      : `${getVisibleCardCount(player.userId, player.hand.length)} cards`}
+                      : `${getVisibleCardCount(player.userId, player.handCount)} cards`}
                   </div>
                 ) : roundSeatResult ? renderSeatResultState(roundSeatResult, layout.align) : null}
               </div>
@@ -3420,7 +3420,7 @@ const GameTable: React.FC = () => {
                         />
                       </div>
                       <div className="mt-1 text-center text-[9px] font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        {gameState.deck.length}
+                        {gameState.deckCount}
                       </div>
                     </motion.button>
 
@@ -3497,6 +3497,9 @@ const GameTable: React.FC = () => {
                           animate={showHandReorderHint ? { x: [0, 12, -10, 0] } : { x: 0 }}
                           transition={showHandReorderHint ? { duration: 1.25, repeat: 2, ease: "easeInOut" } : { duration: 0.2 }}
                         >
+                          {isSpectator && !hand.length && Array.from({ length: displayedBottomPlayer?.handCount ?? 0 }, (_, index) => (
+                            <img key={index} src={backCardImage} alt="Hidden card" className={isPhoneLandscapeLayout ? phoneHandCardClass : desktopHandCardClass} />
+                          ))}
                           {visibleHand.map((card, cardIndex) => {
                             const isSelectedCard = selectedCards.some(
                               (c) => c.rank === card.rank && c.suit === card.suit

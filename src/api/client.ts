@@ -31,7 +31,7 @@ const isJwtAuthFailure = (error: any) => {
     || backendMessage === 'Token is not valid';
 };
 
-const refreshAccessToken = async () => {
+export const refreshAccessToken = async () => {
   if (!refreshPromise) {
     refreshPromise = axios.post(
       `${API_URL}/auth/refresh`,

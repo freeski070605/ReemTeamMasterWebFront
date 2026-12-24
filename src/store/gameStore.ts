@@ -1,3 +1,5 @@
+import { readStoredToken } from '../utils/authSession';
+import { refreshAccessToken } from '../api/client';
 import { create } from 'zustand';
 import { io, Socket } from 'socket.io-client';
 import { IGameState, Card, RoundResult, Table } from '../types/game';
@@ -61,12 +63,40 @@ export const useGameStore = create<GameStore>((set, get) => ({
       presenceInterval = null;
     }
 
-    const socket = io(SOCKET_URL);
+    let usedToken = readStoredToken();
+    const socket = io(SOCKET_URL, { auth: done => {
+      usedToken = readStoredToken();
+      done({ token: usedToken });
+    } });
+    let retried = false;
+    const renew = async () => {
+      if (get().socket !== socket || retried) return;
+      retried = true;
+      try {
+        const previous = usedToken;
+        if (!readStoredToken() || previous === readStoredToken()) await refreshAccessToken();
+        if (get().socket === socket) socket.connect();
+      } catch {
+        if (get().socket === socket) set({ error: 'Session expired. Sign in again.' });
+      }
+    };
+    const listenForErrors = (connection: Socket) => connection.on('connect_error', error => {
+      if (error.message === 'Session expired') void renew();
+    });
+    listenForErrors(socket);
+    const accept = (state: IGameState) => {
+      if (get().socket !== socket || state.tableId !== tableId ||
+          (get().gameState?.revision ?? -1) > state.revision) return false;
+      // Opponents carry counts only. Never synthesize card faces.
+      set({ gameState: { ...state, players: state.players.map(p => ({ ...p, hand: p.hand ?? [] })) } });
+      return true;
+    };
     let lastRoundEndTimestamp: number | null = null;
     let activeRoundEndToastId: string | number | null = null;
 
     socket.on('connect', () => {
       if (DEBUG_GAME_SOCKET) console.log('Connected to game server');
+      retried = false;
       set({ isConnected: true, error: null });
       if (DEBUG_GAME_SOCKET) console.log(`Emitting joinTable for ${username} (${userId}) in table ${tableId}`);
       socket.emit('joinTable', { tableId, userId, username, avatarUrl, contestId, inviteCode, spectator });
@@ -75,12 +105,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     socket.on('initialGameState', (gameState: IGameState) => {
       if (DEBUG_GAME_SOCKET) console.log('Received initialGameState:', gameState);
-      set({ gameState });
+      if (!accept(gameState)) return;
     });
 
     socket.on('gameStateUpdate', (gameState: IGameState) => {
       if (DEBUG_GAME_SOCKET) console.log('Received gameStateUpdate:', gameState);
-      set({ gameState });
+      if (!accept(gameState)) return;
       
       // Check for round end and notify
       if (gameState.status === 'round-end') {
@@ -127,10 +157,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     
     socket.on('tableUpdate', (data: { message: string, table: Table, gameState?: IGameState }) => {
+        if (data.gameState && !accept(data.gameState)) return;
         if (data.message) toast.info(data.message);
         set((state) => ({
           tableInfo: data.table ?? state.tableInfo,
-          gameState: data.gameState ?? state.gameState,
         }));
     });
 
@@ -161,7 +191,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
 
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', reason => {
+      if (reason === 'io server disconnect') void renew();
       if (DEBUG_GAME_SOCKET) console.log('Disconnected from game server');
       if (activeRoundEndToastId !== null) {
         toast.dismiss(activeRoundEndToastId);
@@ -171,8 +202,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
 
     presenceInterval = setInterval(() => {
-      socket.emit('presenceHeartbeat', { userId });
-    }, 20000);
+      if (!socket.connected) return;
+      socket.emit('presenceHeartbeat', { userId, tableId, revision: get().gameState?.revision });
+    }, 5000);
 
     set({ socket });
   },
@@ -192,7 +224,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   leaveTable: (tableId, userId, username) => {
     const { socket } = get();
     if (socket) {
-      socket.emit('leaveTable', { tableId, userId, username });
+      socket.emit('leaveTable', { expectedRevision: get().gameState?.revision, tableId, userId, username });
       // We don't disconnect here, we let the component handle navigation which will trigger cleanup
       // Or we can explicitly disconnect if we want to be sure
       set({ gameState: null, tableInfo: null });
@@ -201,46 +233,46 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   drawCard: (tableId, userId, source) => {
     const { socket } = get();
-    if (socket) socket.emit('drawCard', { tableId, userId, source });
+    if (socket?.connected) socket.emit('drawCard', { expectedRevision: get().gameState?.revision, tableId, userId, source });
   },
 
   discardCard: (tableId, userId, card) => {
     const { socket } = get();
-    if (socket) socket.emit('discardCard', { tableId, userId, card });
+    if (socket?.connected) socket.emit('discardCard', { expectedRevision: get().gameState?.revision, tableId, userId, card });
   },
 
   spread: (tableId, userId, cards) => {
     const { socket } = get();
-    if (socket) socket.emit('spread', { tableId, userId, cards });
+    if (socket?.connected) socket.emit('spread', { expectedRevision: get().gameState?.revision, tableId, userId, cards });
   },
 
   hit: (tableId, userId, card, targetPlayerId, targetSpreadIndex) => {
     const { socket } = get();
-    if (socket) socket.emit('hit', { tableId, userId, card, targetPlayerId, targetSpreadIndex });
+    if (socket?.connected) socket.emit('hit', { expectedRevision: get().gameState?.revision, tableId, userId, card, targetPlayerId, targetSpreadIndex });
   },
 
   drop: (tableId, userId) => {
     const { socket } = get();
-    if (socket) socket.emit('drop', { tableId, userId });
+    if (socket?.connected) socket.emit('drop', { expectedRevision: get().gameState?.revision, tableId, userId });
   },
 
   declare41: (tableId, userId) => {
     const { socket } = get();
-    if (socket) socket.emit('declare41', { tableId, userId });
+    if (socket?.connected) socket.emit('declare41', { expectedRevision: get().gameState?.revision, tableId, userId });
   },
 
   reorderHand: (tableId, userId, handOrder) => {
     const { socket } = get();
-    if (socket) socket.emit('reorderHand', { tableId, userId, handOrder });
+    if (socket?.connected) socket.emit('reorderHand', { expectedRevision: get().gameState?.revision, tableId, userId, handOrder });
   },
 
   requestLeaveTable: (tableId, userId) => {
     const { socket } = get();
-    if (socket) socket.emit('requestLeaveTable', { tableId, userId });
+    if (socket) socket.emit('requestLeaveTable', { expectedRevision: get().gameState?.revision, tableId, userId });
   },
 
   putIn: (tableId, userId) => {
     const { socket } = get();
-    if (socket) socket.emit('putIn', { tableId, userId });
+    if (socket?.connected) socket.emit('putIn', { expectedRevision: get().gameState?.revision, tableId, userId });
   },
 }));
