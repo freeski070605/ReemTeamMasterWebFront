@@ -5,18 +5,20 @@ interface TurnTimerProps {
   timeRemaining: number;
   isActive: boolean;
   size?: number;
+  showSeconds?: boolean;
   strokeWidth?: number;
   className?: string;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-const TIMER_VISUAL_REFRESH_MS = 100;
+const TIMER_VISUAL_REFRESH_MS = 250;
 
 const TurnTimer: React.FC<TurnTimerProps> = ({
   duration,
   timeRemaining,
   isActive,
   size = 56,
+  showSeconds = false,
   strokeWidth = 4,
   className,
 }) => {
@@ -77,9 +79,10 @@ const TurnTimer: React.FC<TurnTimerProps> = ({
       className={`pointer-events-none absolute inset-0 flex items-center justify-center ${
         className ?? ""
       }`}
-      aria-hidden
+      aria-hidden={!showSeconds}
     >
-      <svg width={size} height={size} className="overflow-visible">
+      {showSeconds && <span role="timer" aria-label="Turn time remaining" className="absolute text-sm tabular-nums">{Math.ceil(localRemaining / 1000)}s</span>}
+      <svg aria-hidden width={size} height={size} className="overflow-visible">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -106,4 +109,4 @@ const TurnTimer: React.FC<TurnTimerProps> = ({
   );
 };
 
-export default TurnTimer;
+export default React.memo(TurnTimer);

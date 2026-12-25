@@ -35,6 +35,7 @@ module.exports=async function run(server,session){
     })
     const profile=fs.mkdtempSync(path.join(out,'profile-'))
     const chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',[
+      process.argv.includes('--portrait') ? '--window-size=420,860' : '--window-size=1280,800',
       '--headless','--disable-background-networking','--disable-sync','--no-first-run','--no-default-browser-check',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+profile,url
     ],{windowsHide:true,stdio:'ignore'})

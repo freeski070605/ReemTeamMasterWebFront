@@ -18,6 +18,8 @@ const QuickPlay: React.FC = () => {
   const [launchpad, setLaunchpad] = useState<LobbyActivationState | null>(null);
   const [status, setStatus] = useState<'routing' | 'fallback' | 'error'>('routing');
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -91,7 +93,7 @@ const QuickPlay: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [navigate, user?._id]);
+  }, [navigate, user?._id, attempt]);
 
   const handleFallbackEnter = (tableId: string) => {
     void trackEvent(ANALYTICS_EVENTS.tableCardClick, {
@@ -112,7 +114,7 @@ const QuickPlay: React.FC = () => {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-amber-300/30 bg-amber-300/12">
             <Sparkles className="h-6 w-6 text-amber-100" />
           </div>
-          <h1 className="mt-5 text-4xl rt-page-title">Finding your crib…</h1>
+          <h1 role="status" className="mt-5 text-4xl rt-page-title">Finding your crib…</h1>
           <p className="mt-3 text-white/68">
             {launchpad?.playerState.hasPlayedGame
               ? 'Looking for the fastest live seat.'
@@ -132,10 +134,11 @@ const QuickPlay: React.FC = () => {
         <section className="rt-panel-strong rounded-[28px] p-8 text-center">
           <h1 className="text-3xl rt-page-title">Quick Play hit a snag.</h1>
           <p className="mt-3 text-white/68">
-            No instant crib opened. Browse the live room list and pick a seat.
+            Matchmaking could not complete. Retry or choose a table.
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Button onClick={() => navigate('/tables')}>Browse Cribs</Button>
+            <Button onClick={() => { setStatus('routing'); setAttempt(value => value + 1); }}>Retry quick play</Button>
+            <Button variant="secondary" onClick={() => navigate('/tables')}>Browse Cribs</Button>
             <Button variant="secondary" onClick={() => navigate('/')}>Back Home</Button>
           </div>
         </section>

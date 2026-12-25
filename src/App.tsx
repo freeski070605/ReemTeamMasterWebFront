@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import { Loader } from './components/ui/Loader';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -16,15 +18,6 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import QuickPlay from './pages/QuickPlay';
-import TableSelect from './pages/TableSelect';
-import ContestLobby from './pages/ContestLobby';
-import GameTable from './pages/GameTable';
-import Admin from './pages/Admin';
-import AdminEvents from './pages/AdminEvents';
-import AdminEventDetail from './pages/AdminEventDetail';
-import AdminEventEdit from './pages/AdminEventEdit';
-import AdminEventRecap from './pages/AdminEventRecap';
-import Account from './pages/Account';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import UserDataDeletion from './pages/UserDataDeletion';
@@ -32,6 +25,16 @@ import HowToPlay from './pages/HowToPlay';
 import Invite from './pages/Invite';
 import EventJoin from './pages/EventJoin';
 import EventResults from './pages/EventResults';
+
+const TableSelect = lazy(() => import('./pages/TableSelect'));
+const ContestLobby = lazy(() => import('./pages/ContestLobby'));
+const GameTable = lazy(() => import('./pages/GameTable'));
+const Admin = lazy(() => import('./pages/Admin'));
+const AdminEvents = lazy(() => import('./pages/AdminEvents'));
+const AdminEventDetail = lazy(() => import('./pages/AdminEventDetail'));
+const AdminEventEdit = lazy(() => import('./pages/AdminEventEdit'));
+const AdminEventRecap = lazy(() => import('./pages/AdminEventRecap'));
+const Account = lazy(() => import('./pages/Account'));
 
 const WalletRedirect: React.FC = () => {
   const location = useLocation();
@@ -66,6 +69,8 @@ const App: React.FC = () => {
   return (
     <Router>
       <Layout>
+        <MotionConfig reducedMotion="user">
+          <Suspense fallback={<Loader />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
@@ -101,6 +106,8 @@ const App: React.FC = () => {
           
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+          </Suspense>
+        </MotionConfig>
       </Layout>
       <ToastContainer
         position="bottom-right"

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../store/authStore';
 import { AccountStats, createCheckout, getAccountStats } from '../api/wallet';
 import { createRtcCheckout, getRtcBundles, RtcPurchaseBundle, requestRtcRefill } from '../api/rtc';
 import { cancelVipSubscription, createVipCheckout } from '../api/vip';
+import { PlayerRecord } from '../components/cribs/PlayerRecord';
 import TransactionHistory from '../components/wallet/TransactionHistory';
 import PayoutForm from '../components/wallet/PayoutForm';
 import PlayerAvatar from '../components/game/PlayerAvatar';
@@ -42,6 +43,10 @@ const formatVipDate = (value?: string | null): string => {
 
 const Account: React.FC = () => {
   const { user, uploadAvatar, selectDefaultAvatar, refreshVipStatus } = useAuthStore();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [file, setFile] = useState<File | null>(null);
   const [depositBusy, setDepositBusy] = useState(false);
@@ -358,10 +363,10 @@ const Account: React.FC = () => {
         <div className="relative z-10 grid gap-8 xl:grid-cols-[1.35fr_0.65fr]">
           <div>
             <div className="inline-flex items-center rounded-full border border-white/20 bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-white/75">
-              Account Command Center
+              Player account
             </div>
             <h1 className="mt-4 text-4xl leading-[1.03] rt-page-title sm:text-5xl">
-              {user?.username ? `${user.username}'s Wallet Lane` : 'Wallet + Identity Lane'}
+              {user?.username ? `${user.username}'s account` : 'Player account'}
             </h1>
             <p className="mt-4 max-w-2xl text-sm text-white/72 sm:text-base">
               Keep both bankrolls ready, set your table identity, and control payouts from one tuned panel.
@@ -370,13 +375,13 @@ const Account: React.FC = () => {
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">USD Wallet</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {usdBalanceLoading ? '...' : formatUsdBalance(usdBalance)}
+                  {usdBalanceError || usdBalance === null ? 'Unavailable' : formatUsdBalance(usdBalance)}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Reem Team Cash</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {rtcBalanceLoading ? '...' : formatRtcBalance(rtcBalance)}
+                  {rtcBalanceError || rtcBalance === null ? 'Unavailable' : formatRtcBalance(rtcBalance)}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
@@ -391,20 +396,9 @@ const Account: React.FC = () => {
             <div className="mt-3 text-xl rt-page-title text-white">{user?.username || 'Player'}</div>
             <p className="mt-1 text-sm text-white/65">{user?.email || 'No email loaded'}</p>
 
-            <div className="mt-5 space-y-3">
-              <div className="rounded-xl border border-white/12 bg-black/25 px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-white/55">Avatar Mode</div>
-                <div className="mt-1 text-sm text-white/88">{hasCustomAvatar ? 'Custom Equipped' : 'Default Equipped'}</div>
-              </div>
-              <div className="rounded-xl border border-white/12 bg-black/25 px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-white/55">Quick Deposit Buttons</div>
-                <div className="mt-1 text-sm text-white/88">{QUICK_DEPOSIT_AMOUNTS.length} Presets Ready</div>
-              </div>
-              <div className="rounded-xl border border-white/12 bg-black/25 px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-white/55">Tournament Lanes</div>
-                <div className="mt-1 text-sm text-white/88">USD + RTC Active</div>
-              </div>
-            </div>
+            <nav className="rt-play-nav mt-5" aria-label="Account sections">
+              <a href="#stats">Player record</a><a href="#activity">Wallet activity</a><a href="#identity">Customize avatar</a>
+            </nav>
           </aside>
         </div>
       </header>
@@ -415,13 +409,13 @@ const Account: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Player Stats</div>
-                <h2 className="mt-2 text-2xl rt-page-title">Lifetime Account Numbers</h2>
+                <h2 id="stats" className="mt-2 text-2xl rt-page-title">Lifetime record</h2>
                 <p className="mt-2 text-sm text-white/65">
                   A quick read on what this account has earned and how it has performed across ReemTeam tables.
                 </p>
               </div>
               <span className="rounded-full border border-white/14 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.17em] text-white/70">
-                {accountStatsLoading ? 'Syncing' : 'Live Summary'}
+                {accountStatsLoading ? 'Syncing' : accountStatsError ? 'Unavailable' : 'Live Summary'}
               </span>
             </div>
 
@@ -431,37 +425,37 @@ const Account: React.FC = () => {
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">RTC Earned</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : formatRtcBalance(accountStats?.rtcEarned ?? 0)}
+                  {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.rtcEarned ?? 0)}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">USD Earned</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : formatUsdBalance(accountStats?.usdEarned ?? 0)}
+                  {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.usdEarned ?? 0)}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Total Reems</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : (accountStats?.totalReems ?? 0).toLocaleString('en-US')}
+                  {!accountStats ? 'Unavailable' : (accountStats?.totalReems ?? 0).toLocaleString('en-US')}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Total Wins</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : (accountStats?.totalWins ?? 0).toLocaleString('en-US')}
+                  {!accountStats ? 'Unavailable' : (accountStats?.totalWins ?? 0).toLocaleString('en-US')}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Matches Played</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : (accountStats?.matchesPlayed ?? 0).toLocaleString('en-US')}
+                  {!accountStats ? 'Unavailable' : (accountStats?.matchesPlayed ?? 0).toLocaleString('en-US')}
                 </div>
               </div>
               <div className="account-stat-tile rounded-2xl p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Win Rate</div>
                 <div className="mt-2 text-2xl rt-page-title">
-                  {accountStatsLoading ? '...' : `${(accountStats?.winRate ?? 0).toFixed(1)}%`}
+                  {!accountStats ? 'Unavailable' : `${(accountStats?.winRate ?? 0).toFixed(1)}%`}
                 </div>
               </div>
             </div>
@@ -470,22 +464,23 @@ const Account: React.FC = () => {
               <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Biggest USD Payout</div>
                 <div className="mt-2 text-lg rt-page-title text-white">
-                  {accountStatsLoading ? '...' : formatUsdBalance(accountStats?.biggestUsdPayout ?? 0)}
+                  {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.biggestUsdPayout ?? 0)}
                 </div>
                 <div className="mt-1 text-xs text-white/55">
-                  Net USD: {accountStatsLoading ? '...' : formatUsdBalance(accountStats?.usdNet ?? 0)}
+                  Net USD: {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.usdNet ?? 0)}
                 </div>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Biggest RTC Payout</div>
                 <div className="mt-2 text-lg rt-page-title text-white">
-                  {accountStatsLoading ? '...' : formatRtcBalance(accountStats?.biggestRtcPayout ?? 0)}
+                  {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.biggestRtcPayout ?? 0)}
                 </div>
                 <div className="mt-1 text-xs text-white/55">
-                  Net RTC: {accountStatsLoading ? '...' : formatRtcBalance(accountStats?.rtcNet ?? 0)}
+                  Net RTC: {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.rtcNet ?? 0)}
                 </div>
               </div>
             </div>
+            <PlayerRecord stats={accountStats} />
           </div>
 
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '80ms' }}>
@@ -615,7 +610,7 @@ const Account: React.FC = () => {
           </div>
 
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '200ms' }}>
-            <TransactionHistory embedded pageSize={10} />
+            <section id="activity"><TransactionHistory embedded pageSize={10} /></section>
           </div>
         </div>
 
@@ -624,7 +619,7 @@ const Account: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Player Identity</div>
-                <h2 className="mt-2 text-2xl rt-page-title">Avatar + Presence</h2>
+                <h2 id="identity" className="mt-2 text-2xl rt-page-title">Table identity</h2>
               </div>
               <span className="rounded-full border border-white/14 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.17em] text-white/70">
                 {hasCustomAvatar ? 'Custom Avatar' : 'Default Avatar'}
@@ -678,6 +673,7 @@ const Account: React.FC = () => {
                   return (
                     <button
                       key={avatarPath}
+                      aria-pressed={isSelected}
                       type="button"
                       onClick={() => void selectDefaultAvatar(avatarPath)}
                       className={`relative rounded-2xl border p-1 transition ${

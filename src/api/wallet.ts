@@ -1,4 +1,5 @@
 import { Transaction } from "../types/transaction";
+import { readStoredToken } from "../utils/authSession";
 import client from "./client";
 
 export type WalletCurrency = "usd" | "rtc";
@@ -22,11 +23,17 @@ export const getTransactionHistory = async (currency?: WalletCurrency): Promise<
   return data;
 };
 
-export const getWalletBalance = async (currency: WalletCurrency = "usd"): Promise<number> => {
-  const { data } = await client.get<{ balance: number; currency: "USD" | "RTC" }>("/wallet/balance", {
-    params: { currency },
-  });
-  return data.balance;
+const pendingBalances = new Map<string, Promise<number>>();
+export const getWalletBalance = (currency: WalletCurrency = "usd"): Promise<number> => {
+  const key = JSON.stringify([readStoredToken(), currency]);
+  const pending = pendingBalances.get(key);
+  if (pending) return pending;
+
+  const request = client.get<{ balance: number }>("/wallet/balance", { params: { currency } })
+    .then(({ data }) => data.balance)
+    .finally(() => pendingBalances.delete(key));
+  pendingBalances.set(key, request);
+  return request;
 };
 
 export const getAccountStats = async (): Promise<AccountStats> => {

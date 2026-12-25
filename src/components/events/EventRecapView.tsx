@@ -34,9 +34,9 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
   return (
     <div className="space-y-5">
       <section className="rt-panel-strong rounded-[28px] border border-amber-200/20 p-6">
-        <div className="text-[11px] uppercase tracking-[0.2em] text-amber-100/70">{event.name} Results</div>
-        <h1 className="mt-3 text-4xl rt-page-title">Friday Night Reem Results</h1>
-        <p className="mt-3 text-sm text-white/70">{event.handLimit} hands. Top stack owned the crib.</p>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-amber-100/70">{event.createdBy === "seed-admin" ? "Example event" : "Local event"} / {event.status === "completed" ? "Final results" : "Current standings"}</div>
+        <h1 className="mt-3 text-4xl rt-page-title">{event.name}</h1>
+        <p className="mt-3 text-sm text-white/70">{event.handLimit} hands. Ranked by final stack.</p>
         <p className="mt-1 text-sm text-amber-100/80">{event.crownDurationText || "Crown stays until next week."}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -65,7 +65,7 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
         </article>
 
         <article className="rt-panel-strong rounded-[28px] border border-white/10 p-5">
-          <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Final Leaderboard</div>
+          <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Standings</div>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="text-left text-[10px] uppercase tracking-[0.18em] text-white/42">
@@ -80,6 +80,7 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
                 </tr>
               </thead>
               <tbody>
+                {!leaderboard.length && <tr><td colSpan={7} className="py-4">No standings recorded yet.</td></tr>}
                 {leaderboard.map((player, index) => (
                   <tr key={player.playerId} className="border-t border-white/8 text-white/72">
                     <td className="py-2 pr-3">{index + 1}</td>

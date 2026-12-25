@@ -25,7 +25,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }),
     []
   );
-  const logoSrc = '/assets/logo.png';
+  const logoSrc = '/assets/logo-nav.webp';
   const isGameRoute = location.pathname.startsWith('/game/');
   const vipStatus = user?.vipStatus?.toUpperCase();
   const showVipBadge = !!user?.isVip || vipStatus === 'PENDING';
@@ -77,6 +77,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       />
       <div className="pointer-events-none fixed inset-0 -z-10 opacity-30 bg-[radial-gradient(circle_at_1px_1px,#ffffff_1px,transparent_0)] [background-size:30px_30px]" />
 
+      <a className="rt-skip" href="#main">Skip to content</a>
       <header className="rt-site-header sticky top-0 z-50 border-b border-white/10 bg-[#0c0f14]/86 backdrop-blur-xl" style={safeAreaTopStyle}>
         <div className="rt-site-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-4">
@@ -145,6 +146,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <button
             type="button"
             className="lg:hidden rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-xs text-white/80"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
           >
             {menuOpen ? 'Close' : 'Menu'}
@@ -203,7 +205,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </header>
 
-      <main className="rt-site-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main id="main" tabIndex={-1} className="rt-site-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       <InstallPromptBanner />
 
       <footer className="rt-site-footer mt-12 border-t border-white/10 bg-[#0b0d11]/85 py-6 text-center text-xs text-white/50">

@@ -5,7 +5,7 @@ import { useAuthStore } from "../store/authStore";
 import { Loader } from "../components/ui/Loader";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { Card as CardType } from "../types/game";
-import { motion, AnimatePresence, PanInfo } from "framer-motion";
+import { motion, AnimatePresence, PanInfo, useReducedMotion } from "framer-motion";
 import { toast } from "react-toastify";
 import { ANALYTICS_EVENTS } from "../analytics/events";
 import { trackEvent } from "../api/analytics";
@@ -41,8 +41,9 @@ import { getCribIdentity, getLightReputationTag } from "../utils/cribIdentity";
 import { buildRoundReceipt, EVENT_CONFIGS, getTableHypeMessage, RoundReceipt as RoundReceiptModel } from "../utils/reemEvents";
 import { buildEventInviteCopy, buildReceiptInviteCopy, tableToCrewCrib } from "../utils/crewCribs";
 import { shareOrCopy, copyTextWithFallback } from "../utils/share";
-import bgImage from '../assets/bg.png';
 import backCardImage from "../assets/cards/back.png";
+
+const bgImage = '/assets/table-room.webp';
 
 type TurnStatusBadge = "DRAWING" | "MUST DISCARD" | "HIT MODE" | "WAITING";
 type InlineFeedbackArea = "hand" | "discard" | "center" | "spreads" | "actions";
@@ -187,11 +188,12 @@ const syncAppHeight = () => {
 };
 
 const GameTable: React.FC = () => {
+  const reducedMotion = useReducedMotion();
   const { tableId } = useParams<{ tableId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const logoSrc = "/assets/logo.png";
+  const logoSrc = "/assets/logo-nav.webp";
   const displayFont = '"Oswald", "Gabarito", sans-serif';
   const {
     socket,
@@ -829,11 +831,11 @@ const GameTable: React.FC = () => {
   const roundAnimationCardsToDeal = roundAnimationPlan?.cardsToDeal ?? 0;
 
   useEffect(() => {
-    if (!roundAnimationKey) return;
+    if (!roundAnimationKey || reducedMotion) return;
 
     const playDealAnimation = () => {
       const cardsToDeal = roundAnimationCardsToDeal;
-      const dealDurationMs = Math.max(2200, cardsToDeal * 130 + 450);
+      const dealDurationMs = cardsToDeal * 55 + 150;
       let startedDeckPlacement = false;
 
       const startDeckPlacement = () => {
@@ -876,11 +878,11 @@ const GameTable: React.FC = () => {
             }
             return nextIdx;
           });
-        }, 130);
+        }, 55);
         dealTimeout = window.setTimeout(() => {
           startDeckPlacement();
         }, dealDurationMs);
-      }, 750);
+      }, 230);
 
       const failsafeTimeout = window.setTimeout(() => {
         setShufflePhase(false);
@@ -906,7 +908,7 @@ const GameTable: React.FC = () => {
 
     lastAnimatedRoundKeyRef.current = roundAnimationKey;
     return playDealAnimation();
-  }, [roundAnimationCardsToDeal, roundAnimationKey]);
+  }, [roundAnimationCardsToDeal, roundAnimationKey, reducedMotion]);
 
   useEffect(() => {
     if (showDealAnimation) {
@@ -1594,8 +1596,8 @@ const GameTable: React.FC = () => {
   );
   const totalCardsToDeal = totalPlayersInRound * cardsPerPlayerAtDeal;
   const isRoundPresentationPending =
-    !!roundAnimationKey && lastAnimatedRoundKeyRef.current !== roundAnimationKey;
-  const hideCardsForPresentation = showDealAnimation || isRoundPresentationPending;
+    !reducedMotion && !!roundAnimationKey && lastAnimatedRoundKeyRef.current !== roundAnimationKey;
+  const hideCardsForPresentation = !isMyTurn && (showDealAnimation || isRoundPresentationPending);
 
   const getVisibleCardCount = (playerUserId: string, actualCount: number) => {
     if (!hideCardsForPresentation) return actualCount;
@@ -2650,6 +2652,15 @@ const GameTable: React.FC = () => {
               } ${
                 feedbackPulseArea === "spreads" ? "rt-table-shake border-rose-300/45" : ""
               }`}
+              role={isHitMode ? "button" : undefined}
+              tabIndex={isHitMode ? 0 : undefined}
+              aria-label={isHitMode ? `Hit ${player.username}'s spread ${sIdx + 1}` : undefined}
+              onKeyDown={event => {
+                if (isHitMode && !event.repeat && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  executeHit(player.userId, sIdx);
+                }
+              }}
               onClick={() => isHitMode && executeHit(player.userId, sIdx)}
               initial={{ opacity: 0, y: zone === "bottom" ? 42 : -18, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: isHitMode ? 1.01 : 1 }}
@@ -2657,7 +2668,7 @@ const GameTable: React.FC = () => {
             >
               {spread.map((card, cIdx) => (
                 <motion.div
-                  key={cIdx}
+                  key={getCardId(card)}
                   className="origin-bottom"
                   style={{
                     marginLeft: cIdx === 0 ? 0 : `-${
@@ -2835,21 +2846,68 @@ const GameTable: React.FC = () => {
           paddingLeft: "var(--safe-area-left)",
         }}
       >
-        {isMobilePortrait && (
-          <div className="absolute inset-0 z-40 bg-black/90 backdrop-blur-sm flex items-center justify-center px-6 text-center">
-            <div className="max-w-sm">
-              <div className="text-white text-lg font-semibold">Landscape mode required</div>
-              <p className="text-white/70 text-sm mt-2">
-                Rotate your device to landscape to play at this game table.
-              </p>
-            </div>
-          </div>
-        )}
-
+        {isMobilePortrait ? (
+          <main className="rt-portrait">
+            <header className="flex items-center justify-between gap-2">
+              <img src={logoSrc} alt="ReemTeam" width={44} height={44} />
+              <strong>{formatSeatBalance(gameState.pot)} pot</strong>
+              <Button size="sm" variant="secondary" onClick={handleOpenHowToPlay}>Rules</Button>
+              <Button size="sm" variant="danger" onClick={handleLeaveTable}>Leave</Button>
+            </header>
+            <section className="rt-portrait-seats" aria-label="Player seats">
+              {gameState.players.map(player => <div key={player.userId} data-active={!isRoundEnd && activeTurnPlayer?.userId === player.userId}>
+                <strong>{player.username}</strong><small>{player.handCount} cards {activeTurnPlayer?.userId === player.userId && !isRoundEnd && ' / On turn'}</small>
+              </div>)}
+            </section>
+            {isRoundEnd ? <section className="rt-portrait-panel">
+              <h1 className="rt-page-title text-2xl">{roundOutcome.headline}</h1>
+              <p>{roundOutcome.explanation}</p>
+              {roundResultRows.map(row => <div key={row.userId} className="rt-record-row"><span>{row.username} / {row.resultStateLabel}</span><strong>{row.deltaLabel}</strong></div>)}
+              {showBottomReadyButton && <Button onClick={handlePutIn} disabled={isReadyForNextRound}>{isReadyForNextRound ? 'Locked in' : 'Play next hand'}</Button>}
+            </section> : <>
+              <section className="rt-portrait-panel">
+                <div className="flex items-center justify-between gap-2">
+                  <h1 className="rt-page-title text-2xl" role="status">{isMyTurn ? "Your turn" : `${activeTurnPlayerName}'s turn`}</h1>
+                  <div className="relative h-12 w-12"><TurnTimer key={turnTimerCycleKey} duration={turnDurationMs}
+                    timeRemaining={turnTimeRemainingMs} isActive={gameState.status === "in-progress"} size={44} showSeconds /></div>
+                </div>
+                <p role="status">{inlineFeedback?.message || guidanceBannerText || ambientCenterStatusText}</p>
+                <div className="rt-portrait-piles">
+                  <button aria-label="Draw from deck" disabled={!canDrawFromDeck} onClick={handleDeckClick}>
+                    <img src={backCardImage} alt="" />Draw / {gameState.deckCount}
+                  </button>
+                  <button aria-label="Discard pile" disabled={!(canDrawFromDiscard || canTapDiscardPileToFinishTurn)} onClick={handleDiscardPileClick}>
+                    {gameState.discardPile.length > 0 ? <CardComponent {...gameState.discardPile[gameState.discardPile.length - 1]} className="h-20 w-14" /> : <span className="rt-empty-pile">Empty</span>}
+                    {isDiscardStep ? "Discard here" : "Pick up"}
+                  </button>
+                </div>
+              </section>
+              {gameState.players.some(player => player.spreads.length > 0) && <section className="rt-portrait-panel">
+                <h2>Spreads</h2>
+                {gameState.players.map(player => player.spreads.map((spread, index) => <button className="rt-portrait-spread" key={player.userId + index}
+                  disabled={!isHitMode} onClick={() => executeHit(player.userId, index)}>
+                  <span>{player.username}</span>{sortSpreadCards(spread).map(card => <CardComponent key={getCardId(card)} {...card} className="h-12 w-8" />)}
+                </button>))}
+              </section>}
+              {!isSpectator && !isQueuedForNextRound && <section className="rt-portrait-panel">
+                <h2>Your hand</h2>
+                <div className="rt-portrait-hand">{hand.map(card => {
+                  const selected = selectedCards.some(item => getCardId(item) === getCardId(card));
+                  return <button key={getCardId(card)} aria-label={`${card.rank} of ${card.suit}`} aria-pressed={selected} onClick={() => toggleCardSelection(card)}>
+                    <CardComponent {...card} isSelected={selected} className="h-[4.7rem] w-[3.25rem]" />
+                  </button>;
+                })}</div>
+                <GameActions drop={{ enabled: canDrop, reason: dropDisabledReason }}
+                  spread={{ enabled: canSpread, reason: spreadDisabledReason }} hit={{ enabled: canHit, reason: hitDisabledReason }}
+                  onDrop={handleDrop} onSpread={handleSpread} onHit={handleHitClick} layout="mobile-dock" />
+              </section>}
+            </>}
+          </main>
+        ) : (
         <div
           className={`game-wrapper flex-1 relative overflow-hidden touch-manipulation ${
             isPhoneLandscapeLayout ? "pb-0" : isCompactLandscape ? "pb-2" : "pb-6"
-          } ${isMobilePortrait ? "pointer-events-none" : ""}`}
+          }`}
         >
           <div className="table-area relative w-full h-full flex items-center justify-center">
             <div
@@ -3315,6 +3373,7 @@ const GameTable: React.FC = () => {
                 {renderSpreadZone(rightPlayer, "right", spreadZoneLayouts.right)}
                 {renderSpreadZone(displayedBottomPlayer ?? null, "bottom", spreadZoneLayouts.bottom)}
 
+              <span className="sr-only" role="status">{isRoundEnd ? "Round complete" : isMyTurn ? guidanceBannerText || "Your turn" : `${activeTurnPlayerName}'s turn`}</span>
               {showDealAnimation && (
                 <div className="absolute inset-0 z-40 pointer-events-none">
                   {shufflePhase ? (
@@ -3420,7 +3479,7 @@ const GameTable: React.FC = () => {
                         />
                       </div>
                       <div className="mt-1 text-center text-[9px] font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        {gameState.deckCount}
+                        Deck {gameState.deckCount}
                       </div>
                     </motion.button>
 
@@ -3452,7 +3511,7 @@ const GameTable: React.FC = () => {
                         ) : null}
                       </div>
                       <div className="mt-1 text-center text-[9px] font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        {gameState.discardPile.length}
+                        Pile {gameState.discardPile.length}
                       </div>
                     </motion.button>
                   </div>
@@ -3535,6 +3594,16 @@ const GameTable: React.FC = () => {
                                 }}
                                 exit={{ y: -20, opacity: 0 }}
                                 transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                                role={isSpectator ? undefined : "button"}
+                                tabIndex={isSpectator ? undefined : 0}
+                                aria-label={`${card.rank} of ${card.suit}`}
+                                aria-pressed={isSpectator ? undefined : isSelectedCard}
+                                onKeyDown={event => {
+                                  if (!isSpectator && (event.key === " " || event.key === "Enter")) {
+                                    event.preventDefault();
+                                    if (!event.repeat) toggleCardSelection(card);
+                                  }
+                                }}
                                 onClick={isSpectator ? undefined : () => toggleCardSelection(card)}
                                 whileHover={
                                   isMyTurn
@@ -3595,6 +3664,7 @@ const GameTable: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
     </div>
 

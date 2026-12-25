@@ -20,38 +20,51 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
+  const [activity, setActivity] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [revision, setRevision] = useState(0);
+  const filtered = transactions.filter(tx =>
+    (status === 'all' || tx.status === status) &&
+    (activity === 'all' || tx.currency === activity ||
+      (activity === 'matches' && (tx.details?.matchId || ['Win', 'Loss', 'RtcWin'].includes(tx.type))))
+  );
+
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
     const fetchTransactions = async () => {
       try {
         const data = await getTransactionHistory();
-        setTransactions(data);
+        if (active) setTransactions(data);
       } catch (err) {
-        setError("Failed to fetch transaction history.");
+        if (active) setError("Failed to fetch transaction history.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchTransactions();
-  }, []);
+    void fetchTransactions();
+    return () => { active = false; };
+  }, [revision]);
 
   useEffect(() => {
     if (!pageSize) {
       return;
     }
 
-    const totalPages = Math.max(1, Math.ceil(transactions.length / pageSize));
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
     if (currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
-  }, [currentPage, pageSize, transactions.length]);
+  }, [currentPage, pageSize, filtered.length]);
 
   if (loading) {
     return <Loader />;
   }
 
   if (error) {
-    return <div className="text-red-500">{error}</div>;
+    return <div role="alert">{error} <button className="rt-check" onClick={() => setRevision(value => value + 1)}>Retry</button></div>;
   }
 
   const formatAmount = (amount: number, currency: "USD" | "RTC") => {
@@ -64,27 +77,36 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
     return `${sign}${formatRTCCompactAmount(absoluteAmount)} RTC`;
   };
 
-  const totalPages = pageSize ? Math.max(1, Math.ceil(transactions.length / pageSize)) : 1;
+  const totalPages = pageSize ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;
   const startIndex = pageSize ? (currentPage - 1) * pageSize : 0;
   const visibleTransactions = pageSize
-    ? transactions.slice(startIndex, startIndex + pageSize)
-    : transactions;
-  const endIndex = pageSize ? Math.min(startIndex + pageSize, transactions.length) : transactions.length;
+    ? filtered.slice(startIndex, startIndex + pageSize)
+    : filtered;
+  const endIndex = pageSize ? Math.min(startIndex + pageSize, filtered.length) : filtered.length;
 
   const content = (
     <>
       {showTitle && (
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold text-white rt-page-title">Transaction History</h2>
-          {pageSize && transactions.length > 0 && (
+          {pageSize && filtered.length > 0 && (
             <div className="text-xs uppercase tracking-[0.16em] text-white/45">
-              Showing {startIndex + 1}-{endIndex} of {transactions.length}
+              Showing {startIndex + 1}-{endIndex} of {filtered.length}
             </div>
           )}
         </div>
       )}
-      {transactions.length === 0 ? (
-        <div className="text-white/50 rounded-xl border border-white/10 bg-white/5 p-4">No transactions yet.</div>
+      <div className="rt-controls mb-4">
+        <label>Activity<select value={activity} onChange={event => { setActivity(event.target.value); setCurrentPage(1); }}>
+          <option value="all">All activity</option><option>USD</option><option>RTC</option><option value="matches">Match settlements</option>
+        </select></label>
+        <label>Payment status<select value={status} onChange={event => { setStatus(event.target.value); setCurrentPage(1); }}>
+          <option value="all">All statuses</option><option>Completed</option><option>Pending</option><option>Failed</option>
+        </select></label>
+        <button className="rt-check" onClick={() => setRevision(value => value + 1)}>Refresh activity</button>
+      </div>
+      {filtered.length === 0 ? (
+        <div className="text-white/50 rounded-xl border border-white/10 bg-white/5 p-4">No activity matches this view.</div>
       ) : (
         <div className="space-y-3">
           <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
@@ -101,7 +123,9 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                 {visibleTransactions.map((tx) => (
                   <tr key={tx._id} className="hover:bg-white/[0.03]">
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-white/80">{new Date(tx.date).toLocaleDateString()}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-white/80">{tx.type}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-white/80">{tx.type}
+                      {tx.details?.matchId && <small className="block text-white/65">Match {tx.details.matchId}</small>}
+                    </td>
                     <td className={`px-4 py-3 whitespace-nowrap text-sm text-right ${tx.amount > 0 ? "text-emerald-300" : "text-rose-300"}`}>
                       {formatAmount(tx.amount, tx.currency)}
                     </td>

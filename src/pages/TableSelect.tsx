@@ -19,10 +19,9 @@ import { Modal } from '../components/ui/Modal';
 import { useAuthStore } from '../store/authStore';
 import { Table } from '../types/game';
 import { roleAtLeast } from '../types/roles';
-import { buildCribInviteCopy, tableToCrewCrib } from '../utils/crewCribs';
+import { tableToCrewCrib } from '../utils/crewCribs';
 import { buildGamePath } from '../utils/gamePath';
 import { EVENT_CONFIGS } from '../utils/reemEvents';
-import { shareOrCopy } from '../utils/share';
 
 type PrivateTableMode = 'FREE_RTC_TABLE' | 'PRIVATE_USD_TABLE';
 
@@ -130,15 +129,21 @@ const TableSelect: React.FC = () => {
   }, [fetchPrivateTables, user?._id]);
 
   const rtcTables = useMemo(() => tables.filter((table) => table.mode !== 'USD_CONTEST'), [tables]);
+  const [availability, setAvailability] = useState('all');
+  const [stakeChoice, setStakeChoice] = useState('all');
+  const stakeChoices = useMemo(() => Array.from(new Set(rtcTables.map(table => table.stake))).sort((a, b) => a - b), [rtcTables]);
   const groupedByStake = useMemo(() => {
     const groups = new Map<number, Table[]>();
     rtcTables.forEach((table) => {
+      if (stakeChoice !== 'all' && String(table.stake) !== stakeChoice) return;
+      if (availability === 'open' && table.currentPlayerCount >= table.maxPlayers) return;
+      if (availability === 'playing' && table.status !== 'in-game') return;
       const list = groups.get(table.stake) ?? [];
       list.push(table);
       groups.set(table.stake, list);
     });
     return Array.from(groups.entries()).sort(([a], [b]) => a - b);
-  }, [rtcTables]);
+  }, [rtcTables, availability, stakeChoice]);
 
   const recommendedTableId = launchpad?.quickPlay?.table._id ?? null;
   const waitingTables = rtcTables.filter((table) => table.status === 'waiting').length;
@@ -188,11 +193,6 @@ const TableSelect: React.FC = () => {
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to create invite.');
     }
-  };
-
-  const handleShareCribCopy = async (copy: string) => {
-    const result = await shareOrCopy({ title: 'Pull up to ReemTeam', text: copy });
-    toast.success(result === 'shared' ? 'Invite shared.' : result === 'copied' ? 'Crib invite copied.' : 'Invite text ready.');
   };
 
   const handlePrivateEntry = useCallback(async () => {
@@ -304,7 +304,7 @@ const TableSelect: React.FC = () => {
           <article key={eventConfig.type} className="rt-panel-strong rounded-[24px] border border-white/10 p-5">
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/50">
               <CalendarDays className="h-4 w-4" />
-              Event Night
+              Event format preview
             </div>
             <h2 className="mt-3 text-2xl rt-page-title">{eventConfig.label}</h2>
             <p className="mt-2 text-sm text-white/72">{eventConfig.handLimit} hands. Top stack wins.</p>
@@ -318,35 +318,19 @@ const TableSelect: React.FC = () => {
 
       <section className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Permanent Crew Cribs</div>
-            <h2 className="mt-2 text-3xl rt-page-title">History lives here.</h2>
-          </div>
-          <Button variant="secondary" onClick={() => featuredCrewCribs[0] && void handleShareCribCopy(buildCribInviteCopy(featuredCrewCribs[0]))}>
-            Copy Crib Link
-          </Button>
-        </div>
-        <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
-          {featuredCrewCribs.map((crib) => {
-            const table = rtcTables.find((candidate) => candidate._id === crib.id);
-            return (
-              <CrewCribSummary
-                key={crib.id}
-                crib={crib}
-                onTakeSeat={table ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
-                onInvite={handleShareCribCopy}
-                onViewReceipts={() => toast.info('Receipts unlock after hands finish at the crib.')}
-              />
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div><div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Live Cribs</div><h2 className="mt-2 text-3xl rt-page-title">Pick your seat.</h2></div>
           <Link to="/contests"><Button variant="ghost">Open Cash Crown</Button></Link>
         </div>
+        <div className="rt-controls">
+          <label>Availability<select value={availability} onChange={event => setAvailability(event.target.value)}>
+            <option value="all">All tables</option><option value="open">Open seats</option><option value="playing">In game</option>
+          </select></label>
+          <label>Stake<select value={stakeChoice} onChange={event => setStakeChoice(event.target.value)}>
+            <option value="all">All stakes</option>{stakeChoices.map(stake => <option value={stake} key={stake}>{getStakeDisplay(stake, 'FREE_RTC_TABLE').amount}</option>)}
+          </select></label>
+          {launchpad && <span>{launchpad.summary.onlinePlayers} online</span>}
+        </div>
+        {!groupedByStake.length && <p role="status">No tables match these filters.</p>}
         {groupedByStake.map(([stake, stakeTables]) => (
           <div key={stake} className="space-y-4">
             <div className="flex items-center gap-3">
@@ -368,6 +352,32 @@ const TableSelect: React.FC = () => {
             </div>
           </div>
         ))}
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Permanent Crew Cribs</div>
+            <h2 className="mt-2 text-3xl rt-page-title">History lives here.</h2>
+          </div>
+          <Button variant="secondary" disabled={!rtcTables.length} onClick={() => void handleCreateInvite(rtcTables[0])}>
+            Copy Crib Link
+          </Button>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
+          {featuredCrewCribs.map((crib) => {
+            const table = rtcTables.find((candidate) => candidate._id === crib.id);
+            return (
+              <CrewCribSummary
+                key={crib.id}
+                crib={crib}
+                onTakeSeat={table ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
+                onInvite={table ? () => void handleCreateInvite(table) : undefined}
+                onViewReceipts={() => toast.info('Receipts unlock after hands finish at the crib.')}
+              />
+            );
+          })}
+        </div>
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">

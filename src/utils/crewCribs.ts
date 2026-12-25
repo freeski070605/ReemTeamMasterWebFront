@@ -24,7 +24,7 @@ export type CrewCrib = {
   inviteSlug?: string | null;
   members: Array<{ userId: string; username?: string }>;
   crownHolder?: string;
-  weeklyHandsPlayed: number;
+  weeklyHandsPlayed?: number;
   biggestReem?: string;
   worstDrop?: string;
   mostRtcWon?: string;
@@ -69,9 +69,9 @@ export const tableToCrewCrib = (table: Table, receipts: RoundReceipt[] = []): Cr
     inviteSlug: table.inviteSlug,
     members: table.members ?? (table.players ?? []).map((player) => ({ userId: player.userId })),
     crownHolder: table.crownHolder,
-    weeklyHandsPlayed: table.weeklyHandsPlayed ?? Math.max(12, receipts.length || table.currentPlayerCount * 9 + table.stake),
-    biggestReem: table.biggestReem ?? (reemReceipt ? `${reemReceipt.winnerName} ${formatRoundDeltaAmount(reemReceipt.payoutRtc, "RTC")}` : "Blaze +8K"),
-    worstDrop: table.worstDrop ?? (badDropReceipt ? `${badDropReceipt.winnerName} caught a bad drop` : "Drift caught at 27"),
+    weeklyHandsPlayed: table.weeklyHandsPlayed,
+    biggestReem: table.biggestReem ?? (reemReceipt ? `${reemReceipt.winnerName} ${formatRoundDeltaAmount(reemReceipt.payoutRtc, "RTC")}` : undefined),
+    worstDrop: table.worstDrop ?? (badDropReceipt ? `${badDropReceipt.winnerName} caught a bad drop` : undefined),
     mostRtcWon: table.mostRtcWon ?? (biggestReceipt ? `${biggestReceipt.winnerName} ${formatRTCCompactAmount(biggestReceipt.payoutRtc)}` : undefined),
     recentReceipts: receipts.slice(0, 8),
   };

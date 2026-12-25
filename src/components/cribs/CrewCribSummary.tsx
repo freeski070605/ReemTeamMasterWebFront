@@ -30,27 +30,27 @@ export const CrewCribSummary: React.FC<CrewCribSummaryProps> = ({
         </h3>
       </div>
       <div className="shrink-0 rounded-full border border-amber-200/28 bg-amber-300/10 px-2.5 py-1 text-[10px] font-semibold text-amber-100">
-        {crib.members.length || 4} crew
+        {crib.members.length} crew
       </div>
     </div>
 
     <div className={`mt-3 grid gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
         <div className="text-[10px] uppercase tracking-[0.18em] text-white/45">This Week</div>
-        <div className="mt-1 text-sm font-semibold text-white">{crib.weeklyHandsPlayed} hands played this week</div>
+        <div className="mt-1 text-sm font-semibold text-white">{crib.weeklyHandsPlayed == null ? "Weekly count unavailable" : `${crib.weeklyHandsPlayed} hands played this week`}</div>
       </div>
       <div className="rounded-2xl border border-amber-200/20 bg-amber-300/10 p-3">
         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-amber-100/70">
           <Crown className="h-3.5 w-3.5" />
           Crown
         </div>
-        <div className="mt-1 text-sm font-semibold text-amber-50">King of the Crib: {crib.crownHolder || "Cash"}</div>
+        <div className="mt-1 text-sm font-semibold text-amber-50">King of the Crib: {crib.crownHolder || "Unclaimed"}</div>
       </div>
     </div>
 
     <div className="mt-3 space-y-1.5 text-sm text-white/70">
-      <div>Biggest Reem: {crib.biggestReem || "Blaze +8K"}</div>
-      <div>Worst Drop: {crib.worstDrop || "Drift caught at 27"}</div>
+      <div>Biggest Reem: {crib.biggestReem || "Unrecorded"}</div>
+      <div>Worst Drop: {crib.worstDrop || "Unrecorded"}</div>
     </div>
 
     <div className="mt-4 flex flex-wrap gap-2">

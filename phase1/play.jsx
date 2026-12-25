@@ -33,7 +33,12 @@ async function run(){
     return
   }
   if(state().players[1].hand.length!==6 || String(state().revision)!==sessionStorage.revision)throw Error('Reload mismatch')
-  useGameStore.getState().discardCard(tableId,user._id,state().players[1].hand[0])
+  const card = state().players[1].hand[0]
+  const selector = `[aria-label="${card.rank} of ${card.suit}"][aria-pressed]`
+  await wait(() => document.querySelector(selector))
+  document.querySelector(selector).click()
+  await wait(() => document.querySelector(selector)?.getAttribute('aria-pressed') === 'true')
+  document.querySelector('[aria-label="Discard pile"]').click()
   await wait(()=>state().currentPlayerIndex===0 && state().players[1].hand.length===5)
   await fetch('/pass')
 }

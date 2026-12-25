@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import client from '../api/client';
 import { Button } from '../components/ui/Button';
@@ -24,6 +24,7 @@ const ContestLobby: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [joiningContestId, setJoiningContestId] = useState<string | null>(null);
+  const [joinedOnly, setJoinedOnly] = useState(false);
   const [stakeFilter, setStakeFilter] = useState<number | 'all'>(initialStakeFilter);
   const [selectedTicketByContest, setSelectedTicketByContest] = useState<Record<string, string>>({});
   const currentUserId = user?._id ?? null;
@@ -58,6 +59,7 @@ const ContestLobby: React.FC = () => {
         const joined = currentUserId
           ? (contest.participants ?? []).some((participantId) => participantId === currentUserId)
           : false;
+        if (joinedOnly && !joined) return false;
         if (joined) {
           return contest.status === 'open' || contest.status === 'locked' || contest.status === 'in-progress';
         }
@@ -68,7 +70,7 @@ const ContestLobby: React.FC = () => {
         if (a.entryFee !== b.entryFee) return a.entryFee - b.entryFee;
         return getParticipantCount(b) - getParticipantCount(a);
       });
-  }, [contests, stakeFilter, currentUserId]);
+  }, [contests, stakeFilter, currentUserId, joinedOnly]);
 
   const stakeOptions = useMemo(() => {
     return Array.from(new Set(contests.map((contest) => contest.entryFee))).sort((a, b) => a - b);
@@ -255,6 +257,7 @@ const ContestLobby: React.FC = () => {
           >
             All Buy-Ins
           </Button>
+          <label className="rt-check"><input type="checkbox" checked={joinedOnly} onChange={event => setJoinedOnly(event.target.checked)} />My registrations</label>
           {stakeOptions.map((stake) => (
             <Button
               key={stake}
@@ -307,6 +310,7 @@ const ContestLobby: React.FC = () => {
                     <div className="mt-1 text-white rt-page-title text-lg">
                       {participantCount}/{contest.playerCount}
                     </div>
+                    <progress aria-label="Registered seats" className="rt-seat-progress" value={participantCount} max={contest.playerCount} />
                     {joined && (
                       <div className="mt-2 text-xs text-emerald-300">You are locked into this crown.</div>
                     )}
@@ -326,6 +330,7 @@ const ContestLobby: React.FC = () => {
                     <>
                       <select
                         className="w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-300"
+                        aria-label="Tournament entry ticket"
                         value={preferredTicketId}
                         onChange={(event) => {
                           const nextTicketId = event.target.value;
@@ -361,6 +366,17 @@ const ContestLobby: React.FC = () => {
             );
           })}
         </div>
+      )}
+      {contests.some(contest => isUserJoined(contest) && contest.status === 'completed') && (
+        <section className="rt-panel-strong rounded-2xl p-5">
+          <h2 className="rt-page-title text-2xl">Completed tournaments</h2>
+          {contests.filter(contest => isUserJoined(contest) && contest.status === 'completed').map(contest =>
+            <div key={contest.contestId} className="rt-record-row">
+              <span>{getContestDisplayName(contest.contestId)}</span>
+              <span>{getParticipantCount(contest)} entrants / ${contest.prizePool} pool</span>
+            </div>)}
+          <Link to="/account#activity" className="mt-3 inline-block underline">Review wallet activity</Link>
+        </section>
       )}
     </div>
   );

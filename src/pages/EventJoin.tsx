@@ -82,6 +82,7 @@ const EventJoin: React.FC = () => {
               <CalendarDays className="h-4 w-4" />
               {EVENT_TYPE_LABELS[event.eventType]}
             </div>
+            <p className="mt-3 text-sm text-amber-100">{event.createdBy === "seed-admin" ? "Example event on this device" : "Event stored on this device"}</p>
             <h1 className="mt-5 text-4xl rt-page-title">{event.name}</h1>
             <p className="mt-3 max-w-2xl text-sm text-white/72">{event.tagline || "Pull up, take a seat, and win the crib."}</p>
             <div className="mt-4 flex flex-wrap gap-2">

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Clock3, DoorOpen, Play, Sparkles, Users } from 'lucide-react';
 import { ANALYTICS_EVENTS } from '../analytics/events';
 import { trackEvent, trackEventOncePerSession } from '../api/analytics';
@@ -200,6 +200,16 @@ const Home: React.FC = () => {
     setLocalActivationState(markPostFirstGamePromptSeen(user?._id));
   };
 
+  const playNavigation = (
+    <nav className="rt-play-nav" aria-label="Play destinations">
+      <Link to="/quick-play"><Play aria-hidden />Quick play</Link>
+      <Link to="/tables"><DoorOpen aria-hidden />Active tables</Link>
+      <Link to="/contests"><Sparkles aria-hidden />Tournaments</Link>
+      <Link to="/account#stats"><Users aria-hidden />{launchpad ? `${launchpad.playerState.matchesPlayed} matches played` : 'Player stats'}</Link>
+      <Link to="/account"><ArrowRight aria-hidden />Wallet</Link>
+    </nav>
+  );
+
   if (!authReady || loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -211,6 +221,7 @@ const Home: React.FC = () => {
   if (isAuthenticated && launchpad && experienceFlags.newPreGameLayout) {
     return (
       <div className="space-y-6">
+      {playNavigation}
         {showPostFirstGamePrompt ? (
           <section className="rt-panel-strong rounded-[28px] border border-emerald-300/25 bg-[linear-gradient(135deg,rgba(8,35,30,0.96),rgba(13,15,19,0.96))] p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -455,6 +466,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {playNavigation}
       <section className="landing-hero rt-panel-strong relative overflow-hidden rounded-[32px] border border-white/12 p-6 md:p-8">
         <div className="landing-hero__mesh pointer-events-none absolute inset-0 opacity-90" />
         <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
