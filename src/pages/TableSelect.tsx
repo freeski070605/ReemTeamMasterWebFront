@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Lock, Shield, Sparkles, Users, Search, Plus, RefreshCw, ArrowRight } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -46,6 +46,8 @@ const TableSelect: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [quickSeatLoading, setQuickSeatLoading] = useState(false);
+  const quickSeatRequest = useRef<symbol | null>(null);
+  useEffect(() => () => { quickSeatRequest.current = null; }, []);
   const [inviteLink, setInviteLink] = useState('');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [vipOpen, setVipOpen] = useState(false);
@@ -180,22 +182,31 @@ const TableSelect: React.FC = () => {
   };
 
   const handleQuickSeat = async () => {
+    if (quickSeatRequest.current) return;
+    const request = Symbol();
+    quickSeatRequest.current = request;
     const firstTimeUser = !launchpad?.playerState.hasPlayedGame;
     setQuickSeatLoading(true);
     void trackEvent(ANALYTICS_EVENTS.quickPlayClick, { source: 'browse-cribs', firstTimeUser });
     void trackEvent(ANALYTICS_EVENTS.joinTableAttempt, { source: 'browse-cribs-quick-play' });
     try {
       const result = await quickSeat({ beginnerMode: firstTimeUser });
-      navigate(buildGamePath(result.tableId, { entry: 'browse-cribs-quick-play', quickPlayReason: result.reason }));
+      if (quickSeatRequest.current !== request) return;
+      navigate(buildGamePath(result.tableId, { entry: 'browse-cribs-quick-play', quickPlayReason: result.reason }), { state: { quickJoin: true } });
     } catch (err: any) {
+      if (quickSeatRequest.current !== request) return;
       void trackEvent(ANALYTICS_EVENTS.joinTableFail, { source: 'browse-cribs-quick-play', reason: err?.response?.data?.message || 'quick_play_failed' });
       toast.error(err?.response?.data?.message || 'No open seats available.');
     } finally {
-      setQuickSeatLoading(false);
+      if (quickSeatRequest.current === request) {
+        quickSeatRequest.current = null;
+        setQuickSeatLoading(false);
+      }
     }
   };
 
   const handleEnterTable = (table: Table, source: string) => {
+    quickSeatRequest.current = null;
     void trackEvent(ANALYTICS_EVENTS.tableCardClick, { source, tableId: table._id });
     void trackEvent(ANALYTICS_EVENTS.joinTableAttempt, { source, tableId: table._id });
     navigate(buildGamePath(table._id, { entry: source }));

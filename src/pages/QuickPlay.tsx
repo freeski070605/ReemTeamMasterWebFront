@@ -66,7 +66,7 @@ const QuickPlay: React.FC = () => {
             entry: 'quick-play',
             quickPlayReason: result.reason,
           }),
-          { replace: true }
+          { replace: true, state: { quickJoin: true } }
         );
       } catch (error: any) {
         if (cancelled) {

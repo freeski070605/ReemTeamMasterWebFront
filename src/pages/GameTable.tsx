@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useGameStore } from "../store/gameStore";
 import { useAuthStore } from "../store/authStore";
 import { Loader } from "../components/ui/Loader";
@@ -189,14 +189,26 @@ const syncAppHeight = () => {
 
 const GameTable: React.FC = () => {
   const reducedMotion = useReducedMotion();
-  const { tableId } = useParams<{ tableId: string }>();
+  const { tableId: routeTableId } = useParams<{ tableId: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const contestId = searchParams.get("contestId") ?? undefined;
+  const inviteCode = searchParams.get("inviteCode") ?? undefined;
+  const entrySource = searchParams.get("entry") ?? "direct";
+  const quickPlayReason = searchParams.get("quickPlayReason") ?? undefined;
+  const spectatorModeRequested = searchParams.get("spectator") === "1";
+  const promoModeRequested = searchParams.get("promo") === "1";
+  const quickJoinRequested = location.state?.quickJoin === true &&
+    (entrySource === 'quick-play' || entrySource === 'browse-cribs-quick-play') &&
+    !contestId && !inviteCode && !spectatorModeRequested && !promoModeRequested;
   const logoSrc = "/assets/logo-nav.webp";
   const displayFont = '"Oswald", "Gabarito", sans-serif';
   const {
     socket,
+    requestedTableId,
+    joinedTableId,
     connect,
     disconnect,
     gameState,
@@ -212,6 +224,12 @@ const GameTable: React.FC = () => {
     putIn,
     reorderHand,
   } = useGameStore();
+  const tableId = quickJoinRequested && routeTableId === requestedTableId
+    ? joinedTableId ?? routeTableId
+    : routeTableId;
+  const userId = user?._id;
+  const username = user?.username;
+  const avatarUrl = user?.avatarUrl;
 
   const [selectedCards, setSelectedCards] = useState<CardType[]>([]);
   const [isHitMode, setIsHitMode] = useState(false);
@@ -279,12 +297,7 @@ const GameTable: React.FC = () => {
     loading: balanceLoading,
     refresh: refreshBalance,
   } = useWalletBalance({ refreshIntervalMs: 15000, currency: walletCurrency });
-  const contestId = searchParams.get("contestId") ?? undefined;
-  const inviteCode = searchParams.get("inviteCode") ?? undefined;
-  const entrySource = searchParams.get("entry") ?? "direct";
-  const quickPlayReason = searchParams.get("quickPlayReason") ?? undefined;
-  const spectatorModeRequested = searchParams.get("spectator") === "1";
-  const promoModeRequested = searchParams.get("promo") === "1";
+  const tableSessionRef = useRef<{ key: string; source: string; reason?: string } | null>(null);
   const previousStatusRef = useRef<string | null>(null);
   const joinSuccessTrackedRef = useRef(false);
   const joinFailureTrackedRef = useRef(false);
@@ -530,36 +543,63 @@ const GameTable: React.FC = () => {
     };
   });
 
-  useEffect(() => {
-    if (tableId && user) {
-      connect(tableId, user._id, user.username, user.avatarUrl, contestId, inviteCode, spectatorModeRequested);
-      trackEvent('table_joined', { tableId, contestId, inviteCode });
+  const endTableSession = useCallback(() => {
+    const session = tableSessionRef.current;
+    if (!session) return;
+    const current = useGameStore.getState();
+    const leftTableId = current.joinedTableId ?? current.requestedTableId;
+    tableSessionRef.current = null;
+    disconnect();
+    if (leftTableId) {
+      trackEvent('table_left', { tableId: leftTableId });
+      if (firstGameStartedRef.current && !firstGameCompletedRef.current) {
+        trackEvent(ANALYTICS_EVENTS.firstGameAbandon, {
+          tableId: leftTableId,
+          source: session.source,
+          quickPlayReason: session.reason,
+        });
+      }
     }
+  }, [disconnect]);
 
+  useEffect(() => {
+    if (!tableId || !userId || !username) return;
+    const current = useGameStore.getState();
+    const key = JSON.stringify([userId, contestId, inviteCode, spectatorModeRequested]);
+    if (tableSessionRef.current?.key === key && current.socket &&
+        (current.joinedTableId ?? current.requestedTableId) === tableId) return;
+
+    endTableSession();
+    joinSuccessTrackedRef.current = false;
+    joinFailureTrackedRef.current = false;
+    firstGameStartedRef.current = false;
+    firstGameCompletedRef.current = false;
+    previousStatusRef.current = null;
+    connect(tableId, userId, username, avatarUrl, contestId, inviteCode, spectatorModeRequested, quickJoinRequested);
+    tableSessionRef.current = { key, source: entrySource, reason: quickPlayReason };
+  }, [tableId, userId, username, avatarUrl, connect, endTableSession, contestId, inviteCode,
+    spectatorModeRequested, quickJoinRequested, entrySource, quickPlayReason]);
+
+  useEffect(() => endTableSession, [endTableSession]);
+
+  useEffect(() => {
+    if (!quickJoinRequested || requestedTableId !== routeTableId || (!joinedTableId && !gameError)) return;
+    if (useGameStore.getState().socket !== socket) return;
+    // Keep the admitted socket alive while replacing the provisional URL and consuming the join intent.
+    navigate({ pathname: `/game/${joinedTableId ?? routeTableId}`, search: location.search, hash: location.hash },
+      { replace: true, state: null });
+  }, [quickJoinRequested, requestedTableId, routeTableId, joinedTableId, gameError, socket, navigate, location.search, location.hash]);
+
+  useEffect(() => {
     const handlePlayerLeft = ({ userId: leftPlayerId }: { userId: string }) => {
-      if (!spectatorModeRequested && leftPlayerId === user?._id) {
+      if (!spectatorModeRequested && leftPlayerId === userId) {
         toast.info("You have left the table.");
         navigate("/tables");
       }
     };
-
-    useGameStore.getState().socket?.on('playerLeft', handlePlayerLeft);
-
-    return () => {
-      useGameStore.getState().socket?.off('playerLeft', handlePlayerLeft);
-      disconnect();
-      if (tableId) {
-        trackEvent('table_left', { tableId });
-        if (firstGameStartedRef.current && !firstGameCompletedRef.current) {
-          trackEvent(ANALYTICS_EVENTS.firstGameAbandon, {
-            tableId,
-            source: entrySource,
-            quickPlayReason,
-          });
-        }
-      }
-    };
-  }, [tableId, user, connect, disconnect, navigate, contestId, inviteCode, spectatorModeRequested, entrySource, quickPlayReason]);
+    socket?.on('playerLeft', handlePlayerLeft);
+    return () => { socket?.off('playerLeft', handlePlayerLeft); };
+  }, [socket, userId, spectatorModeRequested, navigate]);
 
   useEffect(() => {
     setCompletedEventHands(0);
@@ -569,12 +609,13 @@ const GameTable: React.FC = () => {
   }, [tableId]);
 
   useEffect(() => {
-    if (!tableId || joinSuccessTrackedRef.current || !user) {
+    if (!tableId || joinedTableId !== tableId || joinSuccessTrackedRef.current || !user) {
       return;
     }
 
     if (tableInfo || gameState) {
       joinSuccessTrackedRef.current = true;
+      trackEvent('table_joined', { tableId, contestId, inviteCode });
       trackEvent(ANALYTICS_EVENTS.joinTableSuccess, {
         tableId,
         source: entrySource,
@@ -582,7 +623,7 @@ const GameTable: React.FC = () => {
         state: gameState ? 'live' : 'waiting_room',
       });
     }
-  }, [tableId, user, tableInfo, gameState, entrySource, quickPlayReason]);
+  }, [tableId, joinedTableId, user, tableInfo, gameState, entrySource, quickPlayReason, contestId, inviteCode]);
 
   useEffect(() => {
     if (!tableId || !gameError || joinFailureTrackedRef.current || joinSuccessTrackedRef.current) {
@@ -599,12 +640,15 @@ const GameTable: React.FC = () => {
   }, [tableId, gameError, entrySource, quickPlayReason]);
 
   useEffect(() => {
-    if (!tableId || spectatorModeRequested) return;
+    if (!tableId || joinedTableId !== tableId || spectatorModeRequested) return;
+    const previousTableId = localStorage.getItem('last_table_id');
     localStorage.setItem('last_table_id', tableId);
     if (inviteCode) {
       localStorage.setItem('last_table_invite_code', inviteCode);
+    } else if (previousTableId !== tableId) {
+      localStorage.removeItem('last_table_invite_code');
     }
-  }, [tableId, inviteCode, spectatorModeRequested]);
+  }, [tableId, joinedTableId, inviteCode, spectatorModeRequested]);
 
   useEffect(() => {
     if (!gameState) return;
