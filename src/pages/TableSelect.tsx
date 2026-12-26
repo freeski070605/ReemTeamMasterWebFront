@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Lock, Shield, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, Lock, Shield, Sparkles, Users, Search, Plus, RefreshCw, ArrowRight } from 'lucide-react';
 import { toast } from 'react-toastify';
 import client from '../api/client';
 import { adminApi, AdminTable } from '../api/admin';
@@ -11,7 +11,7 @@ import { getLobbyActivationState, LobbyActivationState } from '../api/lobby';
 import { createPrivateTable, getMyPrivateTables, ManagedPrivateTable, quickSeat } from '../api/tables';
 import { createVipCheckout } from '../api/vip';
 import { getStakeDisplay, getTableDisplayName } from '../branding/modeCopy';
-import { CribTableCard } from '../components/activation/CribTableCard';
+import { LobbyCribCard } from '../components/activation/LobbyCribCard';
 import { CrewCribSummary } from '../components/cribs/CrewCribSummary';
 import { Button } from '../components/ui/Button';
 import { Loader } from '../components/ui/Loader';
@@ -19,6 +19,7 @@ import { Modal } from '../components/ui/Modal';
 import { useAuthStore } from '../store/authStore';
 import { Table } from '../types/game';
 import { roleAtLeast } from '../types/roles';
+import { getCribIdentity } from '../utils/cribIdentity';
 import { tableToCrewCrib } from '../utils/crewCribs';
 import { buildGamePath } from '../utils/gamePath';
 import { EVENT_CONFIGS } from '../utils/reemEvents';
@@ -131,19 +132,24 @@ const TableSelect: React.FC = () => {
   const rtcTables = useMemo(() => tables.filter((table) => table.mode !== 'USD_CONTEST'), [tables]);
   const [availability, setAvailability] = useState('all');
   const [stakeChoice, setStakeChoice] = useState('all');
-  const stakeChoices = useMemo(() => Array.from(new Set(rtcTables.map(table => table.stake))).sort((a, b) => a - b), [rtcTables]);
-  const groupedByStake = useMemo(() => {
-    const groups = new Map<number, Table[]>();
-    rtcTables.forEach((table) => {
-      if (stakeChoice !== 'all' && String(table.stake) !== stakeChoice) return;
-      if (availability === 'open' && table.currentPlayerCount >= table.maxPlayers) return;
-      if (availability === 'playing' && table.status !== 'in-game') return;
-      const list = groups.get(table.stake) ?? [];
-      list.push(table);
-      groups.set(table.stake, list);
-    });
-    return Array.from(groups.entries()).sort(([a], [b]) => a - b);
-  }, [rtcTables, availability, stakeChoice]);
+  const [query, setQuery] = useState('');
+  const [access, setAccess] = useState('all');
+  const stakeChoices = useMemo(() => Array.from(new Map(rtcTables.map(table => {
+    const stake = getStakeDisplay(table.stake, table.mode);
+    return [`${stake.amount} ${stake.unit}`, table.stake] as const;
+  })).entries()).sort((a, b) => a[1] - b[1]), [rtcTables]);
+  const filteredTables = useMemo(() => rtcTables.filter(table => {
+    const stake = getStakeDisplay(table.stake, table.mode);
+    const privateRoom = Boolean(table.isPrivate || table.mode === 'PRIVATE_USD_TABLE');
+    if (stakeChoice !== 'all' && `${stake.amount} ${stake.unit}` !== stakeChoice) return false;
+    if (availability === 'open' && table.currentPlayerCount >= table.maxPlayers) return false;
+    if (availability === 'playing' && table.status !== 'in-game') return false;
+    if (availability === 'waiting' && table.status !== 'waiting') return false;
+    if (access === 'private' && !privateRoom) return false;
+    if (access === 'public' && privateRoom) return false;
+    return [getTableDisplayName(table), getCribIdentity(table).name, table._id.slice(-4), stake.amount, stake.unit]
+      .join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  }), [rtcTables, availability, stakeChoice, query, access]);
 
   const recommendedTableId = launchpad?.quickPlay?.table._id ?? null;
   const waitingTables = rtcTables.filter((table) => table.status === 'waiting').length;
@@ -269,34 +275,64 @@ const TableSelect: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <section className="landing-hero rt-panel-strong relative overflow-hidden rounded-[32px] border border-white/12 p-6 md:p-8">
-        <div className="landing-hero__mesh pointer-events-none absolute inset-0 opacity-90" />
-        <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-start">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-white/70">A crib in your pocket</div>
-            <h1 className="mt-5 text-4xl leading-[0.98] rt-page-title sm:text-5xl">Pull Up To The Crib</h1>
-            <p className="mt-4 max-w-2xl text-base text-white/76 sm:text-lg">Run hands, take the crown, and keep your table alive.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button size="lg" onClick={handleQuickSeat} isLoading={quickSeatLoading}><Sparkles className="mr-2 h-4 w-4" />Take a Seat</Button>
-              <Button size="lg" variant="secondary" onClick={handlePrivateEntry}><Users className="mr-2 h-4 w-4" />Invite Crew</Button>
-              <Button size="lg" variant="ghost" onClick={() => navigate('/how-to-play')}>How to Play</Button>
-            </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="landing-stat-card rounded-2xl p-4"><div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Open Seats</div><div className="mt-2 text-3xl rt-page-title text-white">{openSeats}</div></div>
-              <div className="landing-stat-card rounded-2xl p-4"><div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Waiting</div><div className="mt-2 text-3xl rt-page-title text-white">{waitingTables}</div></div>
-              <div className="landing-stat-card rounded-2xl p-4"><div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Hand Live</div><div className="mt-2 text-3xl rt-page-title text-white">{liveTables}</div></div>
-            </div>
+      <header className="rt-panel-strong overflow-hidden rounded-3xl">
+        <div className="flex flex-col gap-5 border-b border-white/10 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-300"><Users className="h-4 w-4" /> Multiplayer clubhouse</div>
+            <h1 className="mt-2 text-4xl rt-page-title sm:text-5xl">The Cribs</h1>
+            <p className="mt-2 text-sm text-white/65">Find your table, pull up with your crew, and run hands.</p>
           </div>
-          <aside className="landing-spotlight rounded-[28px] p-5 md:p-6">
-            <div className="text-[11px] uppercase tracking-[0.2em] text-white/55">Recommended Seat</div>
-            <div className="mt-2 text-2xl rt-page-title text-white">{launchpad?.quickPlay ? getTableDisplayName(launchpad.quickPlay.table) : 'Browse manually'}</div>
-            <p className="mt-3 text-sm text-white/68">{launchpad?.quickPlay ? 'Best available crib with a seat open.' : 'Pick a seat from the crib list below.'}</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {launchpad?.quickPlay ? <Button onClick={() => handleEnterTable(launchpad.quickPlay!.table, 'browse-recommended')}>Take Seat</Button> : null}
-              <Button variant="secondary" onClick={() => { void fetchTables(); void fetchLaunchpad(); }}>Refresh Lobby</Button>
-            </div>
-          </aside>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={handleQuickSeat} isLoading={quickSeatLoading}><Sparkles className="mr-2 h-4 w-4" />Quick Join</Button>
+            <Button variant="secondary" onClick={handlePrivateEntry}><Plus className="mr-2 h-4 w-4" />Create Crib</Button>
+            <Button variant="ghost" onClick={() => { void fetchTables(); void fetchLaunchpad(); }}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
+          </div>
         </div>
+        <div className="grid grid-cols-3 divide-x divide-white/10 bg-black/20">
+          {[[openSeats, 'Open seats'], [waitingTables, 'Waiting cribs'], [liveTables, 'In game']].map(([count, label]) => (
+            <div key={label} className="p-3 text-center sm:p-4">
+              <div className="text-2xl rt-page-title sm:text-3xl">{count}</div>
+              <div className="text-xs text-white/60 sm:text-sm">{label}</div>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-2xl rt-page-title">Find a crib</h2><p className="mt-1 text-sm text-white/60">{filteredTables.length} of {rtcTables.length} cribs{launchpad ? ` ? ${launchpad.summary.onlinePlayers} online` : ''}</p></div>
+          <Link to="/contests" className="inline-flex items-center gap-2 text-sm font-semibold text-amber-200">Cash Crown tournaments <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="rt-panel-strong grid gap-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
+          <label className="grid gap-1 text-sm text-white/70">Search cribs
+            <span className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-white/50" /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, stake or crib ID" className="h-10 w-full rounded-xl border border-white/15 bg-black/30 pl-9 pr-3 text-white placeholder:text-white/40 focus:ring-2 focus:ring-amber-300" /></span>
+          </label>
+          <label className="grid gap-1 text-sm text-white/70">Status<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={availability} onChange={event => setAvailability(event.target.value)}>
+            <option value="all">All statuses</option><option value="open">Open seats</option><option value="playing">In game</option><option value="waiting">Waiting</option>
+          </select></label>
+          <label className="grid gap-1 text-sm text-white/70">Stake<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={stakeChoice} onChange={event => setStakeChoice(event.target.value)}>
+            <option value="all">All stakes</option>{stakeChoices.map(([stake]) => <option value={stake} key={stake}>{stake}</option>)}
+          </select></label>
+          <label className="grid gap-1 text-sm text-white/70">Access<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={access} onChange={event => setAccess(event.target.value)}>
+            <option value="all">All cribs</option><option value="public">Public</option><option value="private">Invite only</option>
+          </select></label>
+        </div>
+        {filteredTables.length === 0 ? (
+          <div className="rt-panel-strong rounded-2xl p-8 text-center" role="status">
+            <p className="text-white/75">No cribs match these filters.</p>
+            <Button className="mt-3" variant="secondary" onClick={() => { setQuery(''); setAvailability('all'); setStakeChoice('all'); setAccess('all'); }}>Clear filters</Button>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredTables.map(table => (
+              <LobbyCribCard key={table._id} table={table} recommended={table._id === recommendedTableId}
+                onJoin={() => handleEnterTable(table, 'browse-table-card')}
+                onInvite={() => void handleCreateInvite(table)}
+                onSpectate={!table.isPrivate && table.mode !== 'PRIVATE_USD_TABLE' && table.status === 'in-game' ? () => navigate(buildGamePath(table._id, { entry: 'browse-spectator', spectator: true, promo: table.isPromo })) : undefined}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
@@ -318,44 +354,6 @@ const TableSelect: React.FC = () => {
 
       <section className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div><div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Live Cribs</div><h2 className="mt-2 text-3xl rt-page-title">Pick your seat.</h2></div>
-          <Link to="/contests"><Button variant="ghost">Open Cash Crown</Button></Link>
-        </div>
-        <div className="rt-controls">
-          <label>Availability<select value={availability} onChange={event => setAvailability(event.target.value)}>
-            <option value="all">All tables</option><option value="open">Open seats</option><option value="playing">In game</option>
-          </select></label>
-          <label>Stake<select value={stakeChoice} onChange={event => setStakeChoice(event.target.value)}>
-            <option value="all">All stakes</option>{stakeChoices.map(stake => <option value={stake} key={stake}>{getStakeDisplay(stake, 'FREE_RTC_TABLE').amount}</option>)}
-          </select></label>
-          {launchpad && <span>{launchpad.summary.onlinePlayers} online</span>}
-        </div>
-        {!groupedByStake.length && <p role="status">No tables match these filters.</p>}
-        {groupedByStake.map(([stake, stakeTables]) => (
-          <div key={stake} className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-amber-100">{getStakeDisplay(stake, 'FREE_RTC_TABLE').amount}</div>
-              <div className="text-sm text-white/58">{stakeTables.length} crib{stakeTables.length === 1 ? '' : 's'} live at this stake.</div>
-            </div>
-            <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
-              {stakeTables.map((table) => (
-                <CribTableCard
-                  key={table._id}
-                  table={table}
-                  emphasized={table._id === recommendedTableId}
-                  beginnerFriendly={table.stake <= 5}
-                  highlightLabel={table._id === recommendedTableId ? 'Recommended' : undefined}
-                  onEnter={(nextTable) => handleEnterTable(nextTable, 'browse-table-card')}
-                  onInvite={handleCreateInvite}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Permanent Crew Cribs</div>
             <h2 className="mt-2 text-3xl rt-page-title">History lives here.</h2>
@@ -371,7 +369,7 @@ const TableSelect: React.FC = () => {
               <CrewCribSummary
                 key={crib.id}
                 crib={crib}
-                onTakeSeat={table ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
+                onTakeSeat={table && table.currentPlayerCount < table.maxPlayers ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
                 onInvite={table ? () => void handleCreateInvite(table) : undefined}
                 onViewReceipts={() => toast.info('Receipts unlock after hands finish at the crib.')}
               />
@@ -396,6 +394,7 @@ const TableSelect: React.FC = () => {
           <p className="mt-2 text-sm text-white/68">Manage funds, review rules, and keep your account ready for the next table.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/account"><Button variant="secondary">Open Account</Button></Link>
+            <Link to="/how-to-play"><Button variant="ghost">How to Play</Button></Link>
             {isAdmin ? <Button onClick={handleOpenPromoTable} isLoading={promoLoading}>{promoTable ? 'Open Promo Table' : 'Create Promo Table'}</Button> : null}
           </div>
         </article>
