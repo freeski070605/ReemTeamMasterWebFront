@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, CalendarDays, Crown, DoorOpen, Play, Trophy, Users } from 'lucide-react';
 import { ANALYTICS_EVENTS } from '../analytics/events';
@@ -109,7 +109,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="rt-home">
-      <section className="rt-home-hero" aria-labelledby="home-title">
+      <section className="rt-home-hero" aria-labelledby="home-title" style={{ "--rt-home-room": "url('/assets/table-room.webp')" } as React.CSSProperties}>
         <div className="rt-home-hero-content">
           <img className="rt-home-logo" src="/assets/logo.png" alt="ReemTeam" />
           <h1 id="home-title" className="rt-page-title">Every hand.<br /><span>Earn your crown.</span></h1>
