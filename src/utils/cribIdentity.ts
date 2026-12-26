@@ -35,12 +35,28 @@ type CribIdentity = {
 
 const stakeToRtc = (stakeTier: number) => stakeTier * 1000;
 
+// The existing public table seed assigns two persistent names to each stake.
+// Use the stored name to identify the second room even when the first is absent.
+const secondSeededRoomByStake: Record<number, string> = {
+  1: "table b",
+  5: "table d",
+  10: "table f",
+  25: "table h",
+  50: "table j",
+};
+
 export const getCribIdentity = (
-  table: Pick<Table, "_id" | "stake" | "isPrivate" | "name" | "hostNote">
+  table: Pick<Table, "_id" | "stake" | "isPrivate" | "name" | "hostNote" | "mode">
 ): CribIdentity => {
   const customName = table.name?.trim();
+  const genericName = !customName || /^(?:table|crib)(?:[\s_-]+(?:[a-z]|\d+))?$/i.test(customName);
+  const isSecondSeededRoom = customName?.toLowerCase() === secondSeededRoomByStake[table.stake]
+    && Boolean(customName);
+  const publicName = genericName && (!table.mode || table.mode === "FREE_RTC_TABLE") && Number.isFinite(table.stake)
+    ? `${formatRTCCompactAmount(stakeToRtc(table.stake))} Crib${isSecondSeededRoom ? " #2" : ""}`
+    : customName;
 
-  if (table.isPrivate) {
+  if (table.isPrivate || table.mode === "PRIVATE_USD_TABLE") {
     return {
       name: customName || "Da Crown Room",
       vibe: table.hostNote?.trim() || "Crew tables. Rivalries. Receipts.",
@@ -51,7 +67,7 @@ export const getCribIdentity = (
 
   if (table.stake <= 1) {
     return {
-      name: customName || "The Basement",
+      name: publicName || "The Basement",
       vibe: "Fast hands. New players welcome.",
       crownFallback: "Crown open.",
       eventType: "quick_smoke",
@@ -60,7 +76,7 @@ export const getCribIdentity = (
 
   if (table.stake <= 10) {
     return {
-      name: customName || "Back Room",
+      name: publicName || "Back Room",
       vibe: "For players who know when to drop.",
       crownFallback: "Take the crown.",
       eventType: "friday_night_reem",
@@ -69,7 +85,7 @@ export const getCribIdentity = (
 
   if (table.stake <= 50) {
     return {
-      name: customName || "Kitchen Table",
+      name: publicName || "Kitchen Table",
       vibe: "Big talk. Bigger swings.",
       crownFallback: "Take the crown.",
       eventType: "friday_night_reem",
@@ -77,7 +93,7 @@ export const getCribIdentity = (
   }
 
   return {
-    name: customName || "Da Crown Room",
+    name: publicName || "Da Crown Room",
     vibe: "Invite only. Crew tables and rivalries.",
     crownFallback: "Crown open.",
     eventType: "crown_room",
@@ -102,7 +118,7 @@ export const tableToCrib = (table: Table): Crib => {
 
 export const formatCribStake = (stakeTier: number) => `${formatRTCCompactAmount(stakeToRtc(stakeTier))} RTC`;
 
-export const getCrownLine = (table: Pick<Table, "_id" | "stake" | "isPrivate" | "name" | "hostNote">, crownHolderName?: string | null) => {
+export const getCrownLine = (table: Pick<Table, "_id" | "stake" | "isPrivate" | "name" | "hostNote" | "mode">, crownHolderName?: string | null) => {
   const identity = getCribIdentity(table);
   return crownHolderName ? `King: ${crownHolderName}` : identity.crownFallback;
 };

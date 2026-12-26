@@ -36,7 +36,7 @@ import {
   readActivationExperience,
 } from "../utils/activationExperience";
 import { formatRTCAmount } from "../utils/rtcCurrency";
-import { getModeLabel, getStakeDisplay } from "../branding/modeCopy";
+import { getModeLabel, getStakeDisplay, getTableDisplayName } from "../branding/modeCopy";
 import { getCribIdentity, getLightReputationTag } from "../utils/cribIdentity";
 import { buildRoundReceipt, EVENT_CONFIGS, getTableHypeMessage, RoundReceipt as RoundReceiptModel } from "../utils/reemEvents";
 import { buildEventInviteCopy, buildReceiptInviteCopy, tableToCrewCrib } from "../utils/crewCribs";
@@ -1244,7 +1244,7 @@ const GameTable: React.FC = () => {
             <section className="rt-landscape-compact-card rt-panel-strong rounded-3xl p-6 sm:p-8">
               <div className="text-xs uppercase tracking-[0.2em] text-white/50">Waiting Room</div>
               <h1 className="mt-3 text-3xl rt-page-title sm:text-4xl">
-                {tableInfo.name || "Private Table"}
+                {getTableDisplayName(tableInfo)}
               </h1>
               <p className="mt-3 max-w-3xl text-sm text-white/68 sm:text-base">
                 You're in the room. Invite players into the empty seats below. The table will begin once enough players have joined.
