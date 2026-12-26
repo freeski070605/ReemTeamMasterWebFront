@@ -23,7 +23,7 @@ const Home: React.FC = () => {
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [playerState, setPlayerState] = useState<LobbyActivationState['playerState'] | null>(null);
-  const [activationRevision, setActivationRevision] = useState(0);
+  const [, setActivationRevision] = useState(0);
 
   useEffect(() => {
     if (!authReady) return;
@@ -46,10 +46,7 @@ const Home: React.FC = () => {
     return () => { cancelled = true; };
   }, [authReady, isAuthenticated, user?._id]);
 
-  const activationState = useMemo(
-    () => resolveActivationExperience(user?._id, playerState),
-    [user?._id, playerState, activationRevision]
-  );
+  const activationState = resolveActivationExperience(user?._id, playerState);
   const isFirstTimeUser = experienceFlags.firstTimeUserSimplifiedFlow && !activationState.hasPlayedGame;
   const resumePath = isAuthenticated ? getResumeGamePath() : null;
 
