@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button';
 import { Loader } from '../components/ui/Loader';
 import { experienceFlags } from '../config/experienceFlags';
 import { useAuthStore } from '../store/authStore';
+import { getFillFirstCribIds, hasOpenCribSeat, isFillFirstPublicCrib } from '../utils/lobbyExperience';
 import { buildGamePath } from '../utils/gamePath';
 
 const QuickPlay: React.FC = () => {
@@ -146,6 +147,11 @@ const QuickPlay: React.FC = () => {
     );
   }
 
+  const recommendations = launchpad?.recommendedTables ?? [];
+  const preferredCribIds = getFillFirstCribIds(recommendations.map(item => item.table));
+  const fallbackTables = recommendations.filter(({ table }) =>
+    !isFillFirstPublicCrib(table) || (hasOpenCribSeat(table) && preferredCribIds.has(table._id)));
+
   return (
     <div className="space-y-6">
       <section className="rt-panel-strong rounded-[32px] p-6 md:p-8">
@@ -168,7 +174,7 @@ const QuickPlay: React.FC = () => {
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
-        {launchpad?.recommendedTables.map((item, index) => (
+        {fallbackTables.map((item, index) => (
           <CribTableCard
             key={item.table._id}
             table={item.table}

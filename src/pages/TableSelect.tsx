@@ -21,6 +21,7 @@ import { Table } from '../types/game';
 import { roleAtLeast } from '../types/roles';
 import { getCribIdentity } from '../utils/cribIdentity';
 import { tableToCrewCrib } from '../utils/crewCribs';
+import { getFillFirstCribIds, hasOpenCribSeat, isFillFirstPublicCrib } from '../utils/lobbyExperience';
 import { buildGamePath } from '../utils/gamePath';
 import { EVENT_CONFIGS } from '../utils/reemEvents';
 
@@ -121,6 +122,8 @@ const TableSelect: React.FC = () => {
     };
     void load();
     void trackEvent('lobby_view', { source: 'tables' });
+    const refresh = window.setInterval(() => { void fetchTables(); }, 10000);
+    return () => window.clearInterval(refresh);
   }, [fetchLaunchpad, fetchPromoTable, fetchTables]);
 
   useEffect(() => {
@@ -130,6 +133,12 @@ const TableSelect: React.FC = () => {
   }, [fetchPrivateTables, user?._id]);
 
   const rtcTables = useMemo(() => tables.filter((table) => table.mode !== 'USD_CONTEST'), [tables]);
+  const preferredCribIds = useMemo(() => getFillFirstCribIds(rtcTables), [rtcTables]);
+  const visibleTables = useMemo(() => rtcTables.filter(table => !isFillFirstPublicCrib(table) ||
+    table.currentPlayerCount > 0 || table.status === 'in-game' || preferredCribIds.has(table._id)), [rtcTables, preferredCribIds]);
+  const canJoin = (table: Table) => hasOpenCribSeat(table) &&
+    (!isFillFirstPublicCrib(table) || preferredCribIds.has(table._id));
+  const canReconnect = (table: Table) => Boolean(user?._id && table.players?.some(player => !player.isAI && player.userId === user._id));
   const [availability, setAvailability] = useState('all');
   const [stakeChoice, setStakeChoice] = useState('all');
   const [query, setQuery] = useState('');
@@ -138,25 +147,28 @@ const TableSelect: React.FC = () => {
     const stake = getStakeDisplay(table.stake, table.mode);
     return [`${stake.amount} ${stake.unit}`, table.stake] as const;
   })).entries()).sort((a, b) => a[1] - b[1]), [rtcTables]);
-  const filteredTables = useMemo(() => rtcTables.filter(table => {
+  const filteredTables = useMemo(() => visibleTables.filter(table => {
     const stake = getStakeDisplay(table.stake, table.mode);
     const privateRoom = Boolean(table.isPrivate || table.mode === 'PRIVATE_USD_TABLE');
     if (stakeChoice !== 'all' && `${stake.amount} ${stake.unit}` !== stakeChoice) return false;
-    if (availability === 'open' && table.currentPlayerCount >= table.maxPlayers) return false;
+    if (availability === 'open' && (!hasOpenCribSeat(table) || (isFillFirstPublicCrib(table) && !preferredCribIds.has(table._id)))) return false;
     if (availability === 'playing' && table.status !== 'in-game') return false;
     if (availability === 'waiting' && table.status !== 'waiting') return false;
     if (access === 'private' && !privateRoom) return false;
     if (access === 'public' && privateRoom) return false;
     return [getTableDisplayName(table), getCribIdentity(table).name, table._id.slice(-4), stake.amount, stake.unit]
       .join(' ').toLowerCase().includes(query.trim().toLowerCase());
-  }), [rtcTables, availability, stakeChoice, query, access]);
+  }), [visibleTables, preferredCribIds, availability, stakeChoice, query, access]);
 
-  const recommendedTableId = launchpad?.quickPlay?.table._id ?? null;
+  const recommendedTable = launchpad?.quickPlay?.table;
+  const recommendedTableId = recommendedTable ? rtcTables.find(table =>
+    preferredCribIds.has(table._id) && table.stake === recommendedTable.stake &&
+    (table.mode ?? 'FREE_RTC_TABLE') === (recommendedTable.mode ?? 'FREE_RTC_TABLE'))?._id ?? null : null;
   const waitingTables = rtcTables.filter((table) => table.status === 'waiting').length;
   const liveTables = rtcTables.filter((table) => table.status === 'in-game').length;
   const openSeats = rtcTables.reduce((sum, table) => sum + Math.max(0, table.maxPlayers - table.currentPlayerCount), 0);
   const activePrivateStakeOptions = privateMode === 'PRIVATE_USD_TABLE' ? USD_STAKES : RTC_STAKES;
-  const featuredCrewCribs = useMemo(() => rtcTables.slice(0, 3).map((table) => tableToCrewCrib(table)), [rtcTables]);
+  const featuredCrewCribs = useMemo(() => visibleTables.slice(0, 3).map((table) => tableToCrewCrib(table)), [visibleTables]);
 
   const copyText = async (text: string) => {
     try {
@@ -300,7 +312,7 @@ const TableSelect: React.FC = () => {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-2xl rt-page-title">Find a crib</h2><p className="mt-1 text-sm text-white/60">{filteredTables.length} of {rtcTables.length} cribs{launchpad ? ` ? ${launchpad.summary.onlinePlayers} online` : ''}</p></div>
+          <div><h2 className="text-2xl rt-page-title">Find a crib</h2><p className="mt-1 text-sm text-white/60">{filteredTables.length} of {visibleTables.length} cribs{launchpad ? ` ? ${launchpad.summary.onlinePlayers} online` : ''}</p></div>
           <Link to="/contests" className="inline-flex items-center gap-2 text-sm font-semibold text-amber-200">Cash Crown tournaments <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="rt-panel-strong grid gap-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -326,9 +338,10 @@ const TableSelect: React.FC = () => {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredTables.map(table => (
               <LobbyCribCard key={table._id} table={table} recommended={table._id === recommendedTableId}
+                joinable={canJoin(table)} reconnect={canReconnect(table)}
                 onJoin={() => handleEnterTable(table, 'browse-table-card')}
                 onInvite={() => void handleCreateInvite(table)}
-                onSpectate={!table.isPrivate && table.mode !== 'PRIVATE_USD_TABLE' && table.status === 'in-game' ? () => navigate(buildGamePath(table._id, { entry: 'browse-spectator', spectator: true, promo: table.isPromo })) : undefined}
+                onSpectate={!table.isPrivate && table.mode !== 'PRIVATE_USD_TABLE' && (table.status === 'in-game' || table.currentPlayerCount > 0) ? () => navigate(buildGamePath(table._id, { entry: 'browse-spectator', spectator: true, promo: table.isPromo })) : undefined}
               />
             ))}
           </div>
@@ -358,7 +371,7 @@ const TableSelect: React.FC = () => {
             <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Permanent Crew Cribs</div>
             <h2 className="mt-2 text-3xl rt-page-title">History lives here.</h2>
           </div>
-          <Button variant="secondary" disabled={!rtcTables.length} onClick={() => void handleCreateInvite(rtcTables[0])}>
+          <Button variant="secondary" disabled={!visibleTables.length} onClick={() => void handleCreateInvite(visibleTables[0])}>
             Copy Crib Link
           </Button>
         </div>
@@ -369,7 +382,7 @@ const TableSelect: React.FC = () => {
               <CrewCribSummary
                 key={crib.id}
                 crib={crib}
-                onTakeSeat={table && table.currentPlayerCount < table.maxPlayers ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
+                onTakeSeat={table && (canJoin(table) || canReconnect(table)) ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
                 onInvite={table ? () => void handleCreateInvite(table) : undefined}
                 onViewReceipts={() => toast.info('Receipts unlock after hands finish at the crib.')}
               />

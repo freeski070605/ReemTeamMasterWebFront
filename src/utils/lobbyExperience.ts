@@ -154,6 +154,30 @@ export const getTableMomentumMeta = (table: Table): TableMomentumMeta => {
   };
 };
 
+// Public RTC rooms are the only current mode with shared, rotating seats.
+export const isFillFirstPublicCrib = (table: Table) =>
+  (!table.mode || table.mode === "FREE_RTC_TABLE") && !table.isPrivate &&
+  !table.activeContestId && !table.isPromo && !table.createdBy && !table.inviteCode &&
+  !table.inviteSlug && !table.members?.length;
+
+export const hasOpenCribSeat = (table: Table) =>
+  (table.status === "waiting" || table.status === "in-game") &&
+  table.currentPlayerCount >= 0 && table.currentPlayerCount < table.maxPlayers;
+
+export const getFillFirstCribIds = (tables: Table[]) => {
+  const preferred = new Map<string, Table>();
+  for (const table of tables) {
+    if (!isFillFirstPublicCrib(table) || !hasOpenCribSeat(table)) continue;
+    const key = `${table.mode ?? "FREE_RTC_TABLE"}:${table.stake}`;
+    const current = preferred.get(key);
+    if (!current || table.currentPlayerCount > current.currentPlayerCount ||
+      (table.currentPlayerCount === current.currentPlayerCount && table._id < current._id)) {
+      preferred.set(key, table);
+    }
+  }
+  return new Set(Array.from(preferred.values(), table => table._id));
+};
+
 export const getRecommendedTable = (tables: Table[]) => {
   const openTables = tables.filter((table) => getTableSeatsRemaining(table) > 0 && table.mode !== "USD_CONTEST");
   if (openTables.length === 0) return null;

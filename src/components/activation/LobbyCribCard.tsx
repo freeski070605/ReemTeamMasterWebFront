@@ -8,12 +8,14 @@ import { Button } from '../ui/Button';
 interface LobbyCribCardProps {
   table: Table;
   recommended: boolean;
+  joinable: boolean;
+  reconnect: boolean;
   onJoin: () => void;
   onInvite: () => void;
   onSpectate?: () => void;
 }
 
-export const LobbyCribCard: React.FC<LobbyCribCardProps> = ({ table, recommended, onJoin, onInvite, onSpectate }) => {
+export const LobbyCribCard: React.FC<LobbyCribCardProps> = ({ table, recommended, joinable, reconnect, onJoin, onInvite, onSpectate }) => {
   const stake = getStakeDisplay(table.stake, table.mode);
   const identity = getCribIdentity(table);
   const privateRoom = Boolean(table.isPrivate || table.mode === 'PRIVATE_USD_TABLE');
@@ -51,7 +53,7 @@ export const LobbyCribCard: React.FC<LobbyCribCardProps> = ({ table, recommended
         {table.crownHolder && <div className="flex items-center gap-2 text-sm text-amber-200"><Crown className="h-4 w-4 shrink-0" />{table.crownHolder}</div>}
         {table.hostNote && <p className="break-words text-sm text-white/65">{table.hostNote}</p>}
         <div className="mt-auto grid grid-cols-2 gap-2">
-          <Button className={onSpectate ? '' : 'col-span-2'} disabled={!available} onClick={onJoin}>{available ? 'Join Crib' : 'Crib Full'}<ArrowRight className="ml-1 h-4 w-4" /></Button>
+          <Button className={onSpectate ? '' : 'col-span-2'} disabled={!joinable && !reconnect} onClick={onJoin}>{reconnect ? 'Reconnect' : joinable ? 'Join Crib' : available ? 'Seat Unavailable' : 'Crib Full'}<ArrowRight className="ml-1 h-4 w-4" /></Button>
           {onSpectate && <Button variant="secondary" onClick={onSpectate}><Eye className="mr-1 h-4 w-4" />Spectate</Button>}
           <Button className="col-span-2" variant="ghost" onClick={onInvite}><Send className="mr-2 h-4 w-4" />Invite Crew</Button>
         </div>
