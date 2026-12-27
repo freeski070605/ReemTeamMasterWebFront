@@ -116,6 +116,9 @@ test.each(['quick-play', 'browse-cribs-quick-play'])('automatic %s adopts a wait
   act(() => socket.receive('connect'));
   expect(joinRequests(socket)).toHaveLength(1);
   const beforeFallback = sockets.length;
+  act(() => socket.receive('tableUpdate', { table: { ...crib(preferredId), players: [] } }));
+  expect(useGameStore.getState().joinedTableId).toBeNull();
+  expect(localStorage.getItem('last_table_id')).toBe('old-private-room');
   act(() => socket.receive('tableUpdate', { table: crib(fallbackId) }));
   expect(screen.getByTestId('location').textContent).toBe(`/game/${fallbackId}?entry=${entry}&quickPlayReason=filling_fast:false`);
   expect(useGameStore.getState().socket).toBe(socket);
@@ -155,6 +158,9 @@ test('automatic join preserves the server error and clears the matchmaking inten
   expect(screen.getByText('Insufficient RTC balance to join this table.')).toBeTruthy();
   expect(screen.getByTestId('location').textContent).toBe(`/game/${preferredId}?entry=quick-play:false`);
   expect(joinRequests(socket)).toHaveLength(1);
+  expect(localStorage.getItem('last_table_id')).toBeNull();
+  act(() => socket.receive('tableUpdate', { table: crib(preferredId) }));
+  expect(useGameStore.getState().joinedTableId).toBeNull();
   expect(localStorage.getItem('last_table_id')).toBeNull();
 });
 

@@ -96,11 +96,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     let activeTableId = tableId;
     let automaticJoin = quickJoin === true && !contestId && !inviteCode && !spectator;
     let fallbackPending = false;
+    let automaticAdmissionFailed = false;
     let joinEmitted = false;
     let pendingRoundResult: RoundResult | null = null;
 
     const confirmRoom = (id: string, isMember: boolean) => {
-      if (get().socket !== socket || !id) return false;
+      if (get().socket !== socket || !id || automaticAdmissionFailed) return false;
+      if (fallbackPending && !isMember) return false;
       if (id !== activeTableId && (!fallbackPending || !isMember)) return false;
       fallbackPending = false;
       if (id !== activeTableId) {
@@ -114,7 +116,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return true;
     };
     const accept = (state: IGameState, initial = false) => {
-      if (get().socket !== socket) return false;
+      if (get().socket !== socket || automaticAdmissionFailed) return false;
       if (initial && !confirmRoom(state.tableId, state.players.some(p => p.userId === userId && !p.isAI))) return false;
       if (state.tableId !== activeTableId || (get().gameState?.revision ?? -1) > state.revision) return false;
       if (fallbackPending && !get().joinedTableId) return false;
@@ -131,6 +133,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       retried = false;
       joinEmitted = true;
       fallbackPending = automaticJoin;
+      automaticAdmissionFailed = false;
       automaticJoin = false;
       set({ isConnected: true, error: null });
       if (DEBUG_GAME_SOCKET) console.log(`Emitting joinTable for ${username} (${userId}) in table ${activeTableId}`);
@@ -204,6 +207,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     socket.on('gameError', (data: { message: string }) => {
       if (get().socket !== socket) return;
+      if (fallbackPending) automaticAdmissionFailed = true;
       fallbackPending = false;
       pendingRoundResult = null;
       toast.error(data.message);
