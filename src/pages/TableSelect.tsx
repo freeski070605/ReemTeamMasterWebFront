@@ -124,7 +124,7 @@ const TableSelect: React.FC = () => {
     };
     void load();
     void trackEvent('lobby_view', { source: 'tables' });
-    const refresh = window.setInterval(() => { void fetchTables(); }, 10000);
+    const refresh = window.setInterval(() => { void fetchTables(); void fetchLaunchpad(); }, 10000);
     return () => window.clearInterval(refresh);
   }, [fetchLaunchpad, fetchPromoTable, fetchTables]);
 
@@ -164,8 +164,8 @@ const TableSelect: React.FC = () => {
 
   const recommendedTable = launchpad?.quickPlay?.table;
   const recommendedTableId = recommendedTable ? rtcTables.find(table =>
-    preferredCribIds.has(table._id) && table.stake === recommendedTable.stake &&
-    (table.mode ?? 'FREE_RTC_TABLE') === (recommendedTable.mode ?? 'FREE_RTC_TABLE'))?._id ?? null : null;
+    preferredCribIds.has(table._id) && table._id === recommendedTable._id &&
+    table.stake === recommendedTable.stake && isFillFirstPublicCrib(table))?._id ?? null : null;
   const waitingTables = rtcTables.filter((table) => table.status === 'waiting').length;
   const liveTables = rtcTables.filter((table) => table.status === 'in-game').length;
   const openSeats = rtcTables.reduce((sum, table) => sum + Math.max(0, table.maxPlayers - table.currentPlayerCount), 0);
@@ -197,6 +197,7 @@ const TableSelect: React.FC = () => {
       if (quickSeatRequest.current !== request) return;
       void trackEvent(ANALYTICS_EVENTS.joinTableFail, { source: 'browse-cribs-quick-play', reason: err?.response?.data?.message || 'quick_play_failed' });
       toast.error(err?.response?.data?.message || 'No open seats available.');
+      if (err?.response?.status === 403) void fetchLaunchpad();
     } finally {
       if (quickSeatRequest.current === request) {
         quickSeatRequest.current = null;

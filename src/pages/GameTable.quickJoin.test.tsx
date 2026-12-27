@@ -193,6 +193,17 @@ test('the Quick Play routing page passes automatic intent after a successful rec
   expect(quickSeat).toHaveBeenCalledTimes(1);
 });
 
+test('insufficient RTC balance keeps Quick Play on the routing page and shows the server message', async () => {
+  const message = 'Insufficient RTC balance to join an available crib.';
+  quickSeat.mockRejectedValueOnce({ response: { status: 403, data: { message } } });
+  render(<MemoryRouter initialEntries={['/quick-play']}><LocationProbe />
+    <Routes><Route path="/quick-play" element={<QuickPlay />} /><Route path="/game/:tableId" element={<div>Game</div>} /></Routes>
+  </MemoryRouter>);
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.getByTestId('location').textContent).toBe('/quick-play:false');
+  expect(sockets).toHaveLength(0);
+});
+
 test('the Browse Cribs Quick Join button makes one recommendation request and passes automatic intent', async () => {
   let resolveRecommendation: (value: unknown) => void = () => {};
   quickSeat.mockReturnValueOnce(new Promise(resolve => { resolveRecommendation = resolve; }));

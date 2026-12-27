@@ -20,6 +20,7 @@ const QuickPlay: React.FC = () => {
   const [status, setStatus] = useState<'routing' | 'fallback' | 'error'>('routing');
 
   const [attempt, setAttempt] = useState(0);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +75,10 @@ const QuickPlay: React.FC = () => {
         }
 
         if (error?.response?.status === 404) {
+          // Refresh the server's affordable recommendations after the seat search fails.
+          const refreshed = await getLobbyActivationState().catch(() => null);
+          if (cancelled) return;
+          setLaunchpad(refreshed);
           setStatus('fallback');
           void trackEvent(ANALYTICS_EVENTS.joinTableFail, {
             source: 'quick-play-routing',
@@ -82,6 +87,7 @@ const QuickPlay: React.FC = () => {
           return;
         }
 
+        setErrorMessage(error?.response?.data?.message || 'Matchmaking could not complete. Retry or choose a table.');
         setStatus('error');
         void trackEvent(ANALYTICS_EVENTS.joinTableFail, {
           source: 'quick-play-routing',
@@ -135,7 +141,7 @@ const QuickPlay: React.FC = () => {
         <section className="rt-panel-strong rounded-[28px] p-8 text-center">
           <h1 className="text-3xl rt-page-title">Quick Play hit a snag.</h1>
           <p className="mt-3 text-white/68">
-            Matchmaking could not complete. Retry or choose a table.
+            {errorMessage}
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Button onClick={() => { setStatus('routing'); setAttempt(value => value + 1); }}>Retry quick play</Button>
