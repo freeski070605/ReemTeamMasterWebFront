@@ -5,7 +5,7 @@ import { useAuthStore } from "../store/authStore";
 import { Loader } from "../components/ui/Loader";
 import { useWalletBalance } from "../hooks/useWalletBalance";
 import { Card as CardType } from "../types/game";
-import { motion, AnimatePresence, PanInfo, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, PanInfo, MotionConfig, useReducedMotion } from "framer-motion";
 import { toast } from "react-toastify";
 import { ANALYTICS_EVENTS } from "../analytics/events";
 import { trackEvent } from "../api/analytics";
@@ -42,6 +42,7 @@ import { buildRoundReceipt, EVENT_CONFIGS, getTableHypeMessage, RoundReceipt as 
 import { buildEventInviteCopy, buildReceiptInviteCopy, tableToCrewCrib } from "../utils/crewCribs";
 import { shareOrCopy, copyTextWithFallback } from "../utils/share";
 import backCardImage from "../assets/cards/back.png";
+import "./GameTable.css";
 
 const bgImage = '/assets/table-room.webp';
 
@@ -1641,7 +1642,7 @@ const GameTable: React.FC = () => {
   const totalCardsToDeal = totalPlayersInRound * cardsPerPlayerAtDeal;
   const isRoundPresentationPending =
     !reducedMotion && !!roundAnimationKey && lastAnimatedRoundKeyRef.current !== roundAnimationKey;
-  const hideCardsForPresentation = !isMyTurn && (showDealAnimation || isRoundPresentationPending);
+  const hideCardsForPresentation = gameState.status !== "in-progress" && !isMyTurn && (showDealAnimation || isRoundPresentationPending);
 
   const getVisibleCardCount = (playerUserId: string, actualCount: number) => {
     if (!hideCardsForPresentation) return actualCount;
@@ -1908,12 +1909,12 @@ const GameTable: React.FC = () => {
     isDrawStep && gameState.discardPile.length > 0 && !hideCardsForPresentation;
   const canTapDiscardPileToFinishTurn = isDiscardStep && !hideCardsForPresentation;
   const deckPrimaryHighlightClass = canDrawFromDeck
-    ? "cursor-pointer hover:scale-[1.03] drop-shadow-[0_0_18px_rgba(56,189,248,0.45)]"
+    ? "cursor-pointer hover:scale-[1.03] drop-shadow-[0_0_12px_rgba(251,191,36,0.38)]"
     : "cursor-not-allowed opacity-90";
   const discardPrimaryHighlightClass = canTapDiscardPileToFinishTurn
     ? "cursor-pointer hover:scale-[1.03] drop-shadow-[0_0_20px_rgba(52,211,153,0.5)]"
     : canDrawFromDiscard
-      ? "cursor-pointer hover:scale-[1.03] drop-shadow-[0_0_18px_rgba(56,189,248,0.35)]"
+      ? "cursor-pointer hover:scale-[1.03] drop-shadow-[0_0_12px_rgba(251,191,36,0.32)]"
       : "cursor-default";
   const isDiscardReady =
     isDiscardStep &&
@@ -2362,11 +2363,11 @@ const GameTable: React.FC = () => {
       ? shouldHeroWinnerSeat
         ? "border-emerald-200/55 bg-[linear-gradient(145deg,rgba(14,54,41,0.88),rgba(8,15,16,0.78))] shadow-[0_22px_40px_rgba(16,185,129,0.24)]"
         : shouldDimSeatLoser || shouldDimForWinnerFocus
-          ? "border-white/10 bg-black/18 opacity-78"
-          : "border-white/10 bg-black/18"
+          ? "border-[#ac945b]/30 bg-[#101813]/90 opacity-78"
+          : "border-[#ac945b]/30 bg-[#101813]/90"
       : isActive
-        ? "border-amber-300/42 bg-black/24 shadow-[0_18px_34px_rgba(251,191,36,0.16)]"
-        : "border-white/10 bg-black/18";
+        ? "border-amber-300/65 bg-[#161d13] shadow-[0_10px_26px_rgba(0,0,0,0.45),0_0_18px_rgba(251,191,36,0.16)]"
+        : "border-[#ac945b]/30 bg-[#101813]/90";
 
     return (
       <motion.div
@@ -2374,18 +2375,14 @@ const GameTable: React.FC = () => {
         style={{ zIndex: PANEL_LAYER_Z_INDEX }}
         initial={false}
         animate={
-          shouldHeroWinnerSeat
-            ? { scale: [1, 1.035, 1], y: [0, -4, 0] }
-            : isActive && !isRoundEnd
-            ? { scale: [1, 1.018, 1], y: [0, -2, 0] }
+          shouldHeroWinnerSeat && !reducedMotion
+            ? { scale: [1, 1.025, 1], y: [0, -2, 0] }
             : { scale: 1, y: 0 }
         }
         transition={
-          shouldHeroWinnerSeat
-            ? { duration: 2.1, repeat: Infinity, ease: "easeInOut" }
-            : isActive && !isRoundEnd
-            ? { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
-            : { duration: 0.25 }
+          shouldHeroWinnerSeat && !reducedMotion
+            ? { duration: 0.8, ease: "easeInOut" }
+            : { duration: 0 }
         }
       >
         <div
@@ -2403,7 +2400,7 @@ const GameTable: React.FC = () => {
           ) : null}
           <div
             ref={(node) => setSeatPanelRef(zone, node)}
-            className={`relative rounded-[18px] border transition-all duration-300 ${
+            className={`rt-game-seat relative rounded-[18px] border transition-colors duration-200 ${
               isPhoneLandscapeLayout ? "px-2.5 py-2" : "px-3 py-2.5"
             } ${layout.panelClass} ${seatShellClass}`}
           >
@@ -2412,8 +2409,8 @@ const GameTable: React.FC = () => {
                 {isActive && !isRoundEnd ? (
                   <motion.div
                     className="absolute -inset-1.5 rounded-full border border-amber-200/65 shadow-[0_0_22px_rgba(251,191,36,0.35)]"
-                    animate={{ scale: [1, 1.08, 1], opacity: [0.72, 1, 0.72] }}
-                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                    animate={reducedMotion ? { scale: 1, opacity: 1 } : { scale: [1, 1.04, 1], opacity: [0.8, 1, 0.8] }}
+                    transition={reducedMotion ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
                     aria-hidden
                   />
                 ) : null}
@@ -2436,7 +2433,7 @@ const GameTable: React.FC = () => {
                   isActive={isActive}
                   size={isPhoneLandscapeLayout ? 42 : 52}
                   strokeWidth={isPhoneLandscapeLayout ? 2.5 : 3.2}
-                  className={isActive ? "animate-pulse" : ""}
+                  className=""
                 />
               </div>
               <div className="min-w-0">
@@ -2452,14 +2449,14 @@ const GameTable: React.FC = () => {
                 <div
                   className={`${
                     isPhoneLandscapeLayout ? "text-[10px]" : "text-[11px]"
-                  } truncate font-semibold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.48)]`}
+                  } rt-game-name truncate font-bold leading-tight text-white`}
                 >
                   {player.username}
                 </div>
                 <div
                   className={`${
                     isPhoneLandscapeLayout ? "text-[9px]" : "text-[10px]"
-                  } leading-tight text-white/78 drop-shadow-[0_2px_8px_rgba(0,0,0,0.44)]`}
+                  } rt-game-balance leading-tight`}
                 >
                   {formatSeatBalance(seatBalance)}
                 </div>
@@ -2522,11 +2519,11 @@ const GameTable: React.FC = () => {
     ? shouldHeroBottomWinner
       ? "border-emerald-200/55 bg-[linear-gradient(145deg,rgba(14,54,41,0.88),rgba(8,15,16,0.78))] shadow-[0_22px_42px_rgba(16,185,129,0.24)]"
       : shouldDimBottomLoser || shouldDimBottomForWinnerFocus
-        ? "border-white/10 bg-black/10 opacity-78"
-        : "border-white/10 bg-black/10 opacity-78"
+        ? "border-[#ac945b]/30 bg-[#101813]/90"
+        : "border-[#ac945b]/30 bg-[#101813]/90"
     : isBottomSeatActive
-      ? "border-amber-300/42 bg-black/10 shadow-[0_0_20px_rgba(251,191,36,0.14)]"
-      : "border-white/10 bg-black/8 opacity-85";
+      ? "border-amber-300/65 bg-[#161d13] shadow-[0_10px_26px_rgba(0,0,0,0.45),0_0_18px_rgba(251,191,36,0.16)]"
+      : "border-[#ac945b]/30 bg-[#101813]/90";
   const showBottomActionDock = showActionDock && isMyTurn;
   const showBottomReadyButton = isRoundEnd && isContinuousMode && !isSpectator && !isQueuedForNextRound && hasCurrentPlayer;
   const shouldShiftBottomReadyDockForWinner = showBottomReadyButton && shouldHeroBottomWinner;
@@ -2559,8 +2556,8 @@ const GameTable: React.FC = () => {
       : visibleHand.length >= 5
         ? 23
         : 19;
-  const handFanLiftStep = isPhoneLandscapeLayout ? 6 : 8.25;
-  const handRotateStep = isPhoneLandscapeLayout ? 3.75 : 4.75;
+  const handFanLiftStep = isPhoneLandscapeLayout ? 3 : 4;
+  const handRotateStep = isPhoneLandscapeLayout ? 2 : 2.5;
   const handSelectedLiftPx = isPhoneLandscapeLayout ? 24 : 32;
   const handHoverLiftPx = isPhoneLandscapeLayout ? 16 : 22;
   const handTouchPaddingX = isPhoneLandscapeLayout ? 8 : 12;
@@ -2864,7 +2861,8 @@ const GameTable: React.FC = () => {
 
   return (
     <>
-    <div className="relative overflow-hidden" style={{ height: "var(--app-height)" }}>
+    <MotionConfig reducedMotion="user">
+    <div className="rt-game-table relative overflow-hidden" style={{ height: "var(--app-height)" }}>
       <div className="absolute inset-0 z-0" aria-hidden>
         <div
           className={`absolute inset-0 transition-[filter,transform] duration-300 ${
@@ -2900,13 +2898,25 @@ const GameTable: React.FC = () => {
             </header>
             <section className="rt-portrait-seats" aria-label="Player seats">
               {gameState.players.map(player => <div key={player.userId} data-active={!isRoundEnd && activeTurnPlayer?.userId === player.userId}>
-                <strong>{player.username}</strong><small>{player.handCount} cards {activeTurnPlayer?.userId === player.userId && !isRoundEnd && ' / On turn'}</small>
+                <strong title={player.username}>{player.username}</strong>
+                <small className="rt-game-balance">{formatSeatBalance(playerBalances[player.userId])}</small>
+                <small>{player.handCount} cards {activeTurnPlayer?.userId === player.userId && !isRoundEnd && ' / On turn'}</small>
               </div>)}
             </section>
             {isRoundEnd ? <section className="rt-portrait-panel">
               <h1 className="rt-page-title text-2xl">{roundOutcome.headline}</h1>
               <p>{roundOutcome.explanation}</p>
-              {roundResultRows.map(row => <div key={row.userId} className="rt-record-row"><span>{row.username} / {row.resultStateLabel}</span><strong>{row.deltaLabel}</strong></div>)}
+              <div className="rt-game-results" aria-label="Round payouts">
+                {roundResultRows.map(row => <div key={row.userId} className="rt-game-result-row" data-winner={row.isWinner}>
+                  <div><strong>{row.username}</strong><small>{row.resultStateLabel} / {row.scoreLabel}</small></div>
+                  <strong className={row.deltaValue !== null && row.deltaValue > 0 ? "text-emerald-200" : row.deltaValue !== null && row.deltaValue < 0 ? "text-rose-200" : "text-white"}>{row.deltaLabel}</strong>
+                </div>)}
+              </div>
+              {isContinuousMode && <div className="rt-game-next-hand">
+                <strong>{countdownLabel}</strong><small>{runItBackPrompt}</small>
+                <progress value={readyCount} max={Math.max(1, totalRoundPlayers)} aria-label="Players ready for next hand" />
+                {roundStatusDetail && <small>{roundStatusDetail}</small>}
+              </div>}
               {showBottomReadyButton && <Button onClick={handlePutIn} disabled={isReadyForNextRound}>{isReadyForNextRound ? 'Locked in' : 'Play next hand'}</Button>}
             </section> : <>
               <section className="rt-portrait-panel">
@@ -2934,16 +2944,16 @@ const GameTable: React.FC = () => {
                 </button>))}
               </section>}
               {!isSpectator && !isQueuedForNextRound && <section className="rt-portrait-panel">
-                <h2>Your hand</h2>
+                <h2 className="flex items-center justify-between gap-2">Your hand <span className="text-xs font-medium text-amber-100">{selectedCards.length} selected</span></h2>
                 <div className="rt-portrait-hand">{hand.map(card => {
                   const selected = selectedCards.some(item => getCardId(item) === getCardId(card));
                   return <button key={getCardId(card)} aria-label={`${card.rank} of ${card.suit}`} aria-pressed={selected} onClick={() => toggleCardSelection(card)}>
-                    <CardComponent {...card} isSelected={selected} className="h-[4.7rem] w-[3.25rem]" />
+                    <CardComponent {...card} isSelected={selected} className="h-[4.7rem] w-[3.25rem]" badgeText={selected && isDiscardStep && isRestrictedDiscardCard(card) ? "Cannot discard this card this turn." : undefined} badgeTone="danger" />
                   </button>;
                 })}</div>
                 <GameActions drop={{ enabled: canDrop, reason: dropDisabledReason }}
                   spread={{ enabled: canSpread, reason: spreadDisabledReason }} hit={{ enabled: canHit, reason: hitDisabledReason }}
-                  onDrop={handleDrop} onSpread={handleSpread} onHit={handleHitClick} layout="mobile-dock" />
+                  onDrop={handleDrop} onSpread={handleSpread} onHit={handleHitClick} layout="side-stack" orientation="vertical" />
               </section>}
             </>}
           </main>
@@ -3260,7 +3270,7 @@ const GameTable: React.FC = () => {
                       ref={(node) => setSeatPanelRef("bottom", node)}
                       className={`${
                         isBottomSeatActive ? "active-seat" : "inactive-seat"
-                      } relative w-full rounded-[22px] border transition-all duration-300 ${
+                      } rt-game-seat relative w-full rounded-[22px] border transition-colors duration-200 ${
                         isPhoneLandscapeLayout ? "px-2.5 py-2.5" : "px-3 py-3"
                       } ${bottomSeatShellClass}`}
                     >
@@ -3275,8 +3285,8 @@ const GameTable: React.FC = () => {
                           {isBottomSeatActive && !isRoundEnd ? (
                             <motion.div
                               className="absolute -inset-1.5 rounded-full border border-amber-200/65 shadow-[0_0_24px_rgba(251,191,36,0.35)]"
-                              animate={{ scale: [1, 1.08, 1], opacity: [0.72, 1, 0.72] }}
-                              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                              animate={reducedMotion ? { scale: 1, opacity: 1 } : { scale: [1, 1.04, 1], opacity: [0.8, 1, 0.8] }}
+                              transition={reducedMotion ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
                               aria-hidden
                             />
                           ) : null}
@@ -3299,7 +3309,7 @@ const GameTable: React.FC = () => {
                             isActive={isBottomSeatActive}
                             size={isPhoneLandscapeLayout ? 44 : 58}
                             strokeWidth={isPhoneLandscapeLayout ? 2.7 : 3.6}
-                            className={isBottomSeatActive ? "animate-pulse" : ""}
+                            className=""
                           />
                         </div>
                         <div className="min-w-0">
@@ -3315,14 +3325,14 @@ const GameTable: React.FC = () => {
                           <div
                             className={`${
                               isPhoneLandscapeLayout ? "text-[10px]" : "text-[11px]"
-                            } truncate font-semibold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.48)]`}
+                            } rt-game-name truncate font-bold leading-tight text-white`}
                           >
                             {bottomSeatName}
                           </div>
                           <div
                             className={`${
                               isPhoneLandscapeLayout ? "text-[9px]" : "text-[10px]"
-                            } leading-tight text-white/80 drop-shadow-[0_2px_8px_rgba(0,0,0,0.44)]`}
+                            } rt-game-balance leading-tight`}
                           >
                             {bottomSeatBalance}
                           </div>
@@ -3353,7 +3363,7 @@ const GameTable: React.FC = () => {
                       }
                     >
                       {showBottomActionDock ? (
-                        <div className="rounded-[22px] border border-white/12 bg-black/18 p-1.5 shadow-[0_14px_28px_rgba(0,0,0,0.22)] backdrop-blur-[4px]">
+                        <div className="rounded-[18px] border border-amber-200/30 bg-[#101813]/95 p-1.5 shadow-[0_14px_28px_rgba(0,0,0,0.22)] backdrop-blur-[4px]">
                           <GameActions
                             drop={{
                               enabled: canDrop,
@@ -3400,7 +3410,7 @@ const GameTable: React.FC = () => {
                 {renderSeatContext(leftPlayer, "left")}
                 {renderSeatContext(rightPlayer, "right")}
                 {renderSeatContext(displayedBottomPlayer ?? null, "bottom")}
-                <RtcParticleOverlay
+                {!reducedMotion && <RtcParticleOverlay
                   gameState={gameState}
                   winnerPlayerId={winnerPlayer?.userId}
                   winnerRoundNet={winnerRoundNet}
@@ -3408,7 +3418,7 @@ const GameTable: React.FC = () => {
                   seatAnchorRefs={seatAnchorRefs}
                   displayFont={displayFont}
                   isPhoneLandscapeLayout={isPhoneLandscapeLayout}
-                />
+                />}
               </div>
 
               <div className="absolute inset-0" style={{ zIndex: CARD_LAYER_Z_INDEX }}>
@@ -3418,7 +3428,7 @@ const GameTable: React.FC = () => {
                 {renderSpreadZone(displayedBottomPlayer ?? null, "bottom", spreadZoneLayouts.bottom)}
 
               <span className="sr-only" role="status">{isRoundEnd ? "Round complete" : isMyTurn ? guidanceBannerText || "Your turn" : `${activeTurnPlayerName}'s turn`}</span>
-              {showDealAnimation && (
+              {showDealAnimation && !reducedMotion && (
                 <div className="absolute inset-0 z-40 pointer-events-none">
                   {shufflePhase ? (
                     <div className="absolute left-1/2 top-[40%] -translate-x-1/2 -translate-y-1/2">
@@ -3433,9 +3443,9 @@ const GameTable: React.FC = () => {
                             left: `${idx * 4}px`,
                             top: `${idx * 2}px`,
                           }}
-                          initial={{ y: -130, rotate: -20 + idx * 10, opacity: 0 }}
-                          animate={{ y: 0, rotate: 10 - idx * 7, opacity: 1 }}
-                          transition={{ duration: 0.32, delay: idx * 0.08, ease: "easeOut" }}
+                          initial={{ y: -24, x: (idx - 1) * 24, rotate: -12 + idx * 12, opacity: 0 }}
+                          animate={{ y: 0, x: 0, rotate: 5 - idx * 5, opacity: 1 }}
+                          transition={{ duration: 0.16, delay: idx * 0.025, ease: "easeOut" }}
                         />
                       ))}
                     </div>
@@ -3460,7 +3470,8 @@ const GameTable: React.FC = () => {
                           transition={{ repeat: Infinity, repeatType: "reverse", duration: 0.35 }}
                         />
                       </div>
-                      {Array.from({ length: totalCardsToDeal || 20 }).map((_, idx) => (
+                      {Array.from({ length: Math.min(dealingCardIndex, totalCardsToDeal) }, (_, idx) => idx)
+                        .slice(-5).map(idx => (
                         <motion.div
                           key={`deal-${idx}`}
                           className={`absolute left-1/2 top-1/2 ${dealAnimationCardClass} rounded-md border border-white/20`}
@@ -3469,9 +3480,9 @@ const GameTable: React.FC = () => {
                           animate={{
                             x: getDealTargetOffset(idx).x,
                             y: getDealTargetOffset(idx).y,
-                            opacity: dealingCardIndex > idx ? 1 : 0,
+                            opacity: [0, 1, 0],
                           }}
-                          transition={{ duration: 0.28, ease: "easeOut" }}
+                          transition={{ duration: 0.24, ease: "easeOut" }}
                         />
                       ))}
                     </>
@@ -3489,12 +3500,13 @@ const GameTable: React.FC = () => {
                     <motion.button
                       type="button"
                       onClick={handleDeckClick}
-                      animate={deckIsAnimating ? { y: [0, -6, 0], scale: [1, 1.05, 1], rotate: [0, -2, 0] } : undefined}
+                      animate={deckIsAnimating && !reducedMotion ? { y: [0, -6, 0], scale: [1, 1.05, 1], rotate: [0, -2, 0] } : undefined}
                       transition={deckIsAnimating ? { duration: 0.42 } : undefined}
-                      className={`group relative transition-all ${
+                      className={`rt-game-pile group relative transition-colors ${
                         feedbackPulseArea === "center" ? "rt-table-shake border-rose-300/45" : ""
                       } ${deckPrimaryHighlightClass}`}
                       aria-label="Draw from deck"
+                      data-available={canDrawFromDeck}
                     >
                       <div className={`relative ${centerPileCardClass}`}>
                         <div
@@ -3523,7 +3535,7 @@ const GameTable: React.FC = () => {
                         />
                       </div>
                       <div className="mt-1 text-center text-[9px] font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        Deck {gameState.deckCount}
+                        Draw / {gameState.deckCount}
                       </div>
                     </motion.button>
 
@@ -3534,12 +3546,13 @@ const GameTable: React.FC = () => {
                       onClick={() => {
                         if (!hideCardsForPresentation) handleDiscardPileClick();
                       }}
-                      animate={discardIsAnimating ? { y: [0, -4, 0], scale: [1, 1.04, 1], rotate: [0, 2, 0] } : undefined}
+                      animate={discardIsAnimating && !reducedMotion ? { y: [0, -4, 0], scale: [1, 1.04, 1], rotate: [0, 2, 0] } : undefined}
                       transition={discardIsAnimating ? { duration: 0.42 } : undefined}
-                      className={`group relative transition-all ${
+                      className={`rt-game-pile group relative transition-colors ${
                         feedbackPulseArea === "discard" ? "rt-table-shake border-rose-300/45" : ""
                       } ${discardPrimaryHighlightClass}`}
                       aria-label="Discard pile"
+                      data-available={canDrawFromDiscard || canTapDiscardPileToFinishTurn}
                     >
                       <div className={`relative ${centerPileCardClass}`}>
                         {!hideCardsForPresentation && gameState.discardPile.length > 0 ? (
@@ -3555,7 +3568,7 @@ const GameTable: React.FC = () => {
                         ) : null}
                       </div>
                       <div className="mt-1 text-center text-[9px] font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        Pile {gameState.discardPile.length}
+                        {isDiscardStep ? "Discard" : "Pick up"} / {gameState.discardPile.length}
                       </div>
                     </motion.button>
                   </div>
@@ -3597,7 +3610,7 @@ const GameTable: React.FC = () => {
                         ) : null}
                         <motion.div
                           className={`flex flex-nowrap items-end justify-center overflow-visible ${isPhoneLandscapeLayout ? "px-2 pt-5" : "px-3 pt-6"}`}
-                          animate={showHandReorderHint ? { x: [0, 12, -10, 0] } : { x: 0 }}
+                          animate={showHandReorderHint && !reducedMotion ? { x: [0, 6, -5, 0] } : { x: 0 }}
                           transition={showHandReorderHint ? { duration: 1.25, repeat: 2, ease: "easeInOut" } : { duration: 0.2 }}
                         >
                           {isSpectator && !hand.length && Array.from({ length: displayedBottomPlayer?.handCount ?? 0 }, (_, index) => (
@@ -3620,7 +3633,7 @@ const GameTable: React.FC = () => {
                               <motion.div
                                 key={`${card.rank}-${card.suit}`}
                                 ref={(node) => setHandCardRef(getCardId(card), node)}
-                                className="card origin-bottom relative flex items-end justify-center touch-manipulation"
+                                className="rt-game-hand-card card origin-bottom relative flex items-end justify-center touch-manipulation"
                                 style={{
                                   marginLeft: cardIndex === 0 ? 0 : `-${handOverlapPx}px`,
                                   paddingLeft: `${handTouchPaddingX}px`,
@@ -3629,7 +3642,7 @@ const GameTable: React.FC = () => {
                                   paddingBottom: `${handTouchPaddingBottom}px`,
                                   zIndex: isSelectedCard ? 60 + cardIndex : cardIndex + 1,
                                 }}
-                                initial={{ y: 36, opacity: 0, rotate: 0 }}
+                                initial={false}
                                 animate={{
                                   y: isSelectedCard ? -(fanLift + handSelectedLiftPx) : -fanLift,
                                   rotate: isSelectedCard ? baseRotate * 0.6 : baseRotate,
@@ -3637,7 +3650,7 @@ const GameTable: React.FC = () => {
                                   opacity: 1,
                                 }}
                                 exit={{ y: -20, opacity: 0 }}
-                                transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
                                 role={isSpectator ? undefined : "button"}
                                 tabIndex={isSpectator ? undefined : 0}
                                 aria-label={`${card.rank} of ${card.suit}`}
@@ -3650,8 +3663,8 @@ const GameTable: React.FC = () => {
                                 }}
                                 onClick={isSpectator ? undefined : () => toggleCardSelection(card)}
                                 whileHover={
-                                  isMyTurn
-                                    ? { y: -(fanLift + handHoverLiftPx), scale: 1.05 }
+                                  isMyTurn && !reducedMotion
+                                    ? { y: -(fanLift + (isSelectedCard ? handSelectedLiftPx : handHoverLiftPx)), scale: isSelectedCard ? 1.08 : 1.03 }
                                     : undefined
                                 }
                                 whileTap={isMyTurn ? { scale: 0.985 } : undefined}
@@ -3665,7 +3678,7 @@ const GameTable: React.FC = () => {
                                     : undefined
                                 }
                               >
-                                {showHandReorderHint && cardIndex === Math.min(1, visibleHand.length - 1) ? (
+                                {showHandReorderHint && !reducedMotion && cardIndex === Math.min(1, visibleHand.length - 1) ? (
                                   <motion.div
                                     className="pointer-events-none absolute inset-x-2 bottom-3 z-[95] rounded-[14px] border border-amber-200/55 shadow-[0_0_18px_rgba(251,191,36,0.36)]"
                                     initial={{ opacity: 0 }}
@@ -3710,6 +3723,8 @@ const GameTable: React.FC = () => {
         )}
       </div>
     </div>
+
+    </MotionConfig>
 
     <Modal
       isOpen={inviteModalOpen}
