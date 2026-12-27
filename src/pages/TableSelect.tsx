@@ -43,6 +43,10 @@ const TableSelect: React.FC = () => {
 
   const [tables, setTables] = useState<Table[]>([]);
   const [launchpad, setLaunchpad] = useState<LobbyActivationState | null>(null);
+  const [admissionLoading, setAdmissionLoading] = useState(true);
+  const [admissionUser, setAdmissionUser] = useState<string | undefined>();
+  const launchpadRequest = useRef(0);
+  const invalidateLaunchpad = useCallback(() => { ++launchpadRequest.current; }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [quickSeatLoading, setQuickSeatLoading] = useState(false);
@@ -81,13 +85,21 @@ const TableSelect: React.FC = () => {
   }, []);
 
   const fetchLaunchpad = useCallback(async () => {
+    const request = ++launchpadRequest.current;
+    setAdmissionLoading(true);
     try {
-      setLaunchpad(await getLobbyActivationState());
+      const state = await getLobbyActivationState();
+      if (request === launchpadRequest.current) {
+        setLaunchpad(state);
+        setAdmissionUser(user?._id);
+      }
     } catch (err) {
       console.error(err);
-      setLaunchpad(null);
+      if (request === launchpadRequest.current) setLaunchpad(null);
+    } finally {
+      if (request === launchpadRequest.current) setAdmissionLoading(false);
     }
-  }, []);
+  }, [user?._id]);
 
   const fetchPrivateTables = useCallback(async () => {
     if (!user?._id) {
@@ -125,8 +137,14 @@ const TableSelect: React.FC = () => {
     void load();
     void trackEvent('lobby_view', { source: 'tables' });
     const refresh = window.setInterval(() => { void fetchTables(); void fetchLaunchpad(); }, 10000);
-    return () => window.clearInterval(refresh);
-  }, [fetchLaunchpad, fetchPromoTable, fetchTables]);
+    const refreshBalance = () => { void fetchLaunchpad(); };
+    window.addEventListener('wallet-balance-refresh', refreshBalance);
+    return () => {
+      invalidateLaunchpad();
+      window.clearInterval(refresh);
+      window.removeEventListener('wallet-balance-refresh', refreshBalance);
+    };
+  }, [fetchLaunchpad, fetchPromoTable, fetchTables, invalidateLaunchpad]);
 
   useEffect(() => {
     if (user?._id) {
@@ -138,6 +156,10 @@ const TableSelect: React.FC = () => {
   const preferredCribIds = useMemo(() => getFillFirstCribIds(rtcTables), [rtcTables]);
   const visibleTables = useMemo(() => rtcTables.filter(table => !isFillFirstPublicCrib(table) ||
     table.currentPlayerCount > 0 || table.status === 'in-game' || preferredCribIds.has(table._id)), [rtcTables, preferredCribIds]);
+  const admissionFor = (table: Table) => {
+    const admission = user?._id && admissionUser === user._id ? launchpad?.rtcAdmission?.[table._id] : undefined;
+    return admission?.stakeTier === table.stake && admission.mode === (table.mode ?? 'FREE_RTC_TABLE') ? admission : undefined;
+  };
   const canJoin = (table: Table) => hasOpenCribSeat(table) &&
     (!isFillFirstPublicCrib(table) || preferredCribIds.has(table._id));
   const canReconnect = (table: Table) => Boolean(user?._id && table.players?.some(player => !player.isAI && player.userId === user._id));
@@ -351,6 +373,7 @@ const TableSelect: React.FC = () => {
             {filteredTables.map(table => (
               <LobbyCribCard key={table._id} table={table} recommended={table._id === recommendedTableId}
                 joinable={canJoin(table)} reconnect={canReconnect(table)}
+                admission={admissionFor(table)} admissionLoading={admissionLoading}
                 onJoin={() => handleEnterTable(table, 'browse-table-card')}
                 onInvite={() => void handleCreateInvite(table)}
                 onSpectate={!table.isPrivate && table.mode !== 'PRIVATE_USD_TABLE' && (table.status === 'in-game' || table.currentPlayerCount > 0) ? () => navigate(buildGamePath(table._id, { entry: 'browse-spectator', spectator: true, promo: table.isPromo })) : undefined}
@@ -394,7 +417,7 @@ const TableSelect: React.FC = () => {
               <CrewCribSummary
                 key={crib.id}
                 crib={crib}
-                onTakeSeat={table && (canJoin(table) || canReconnect(table)) ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
+                onTakeSeat={table && ((canJoin(table) && admissionFor(table)?.canAfford !== false) || canReconnect(table)) ? () => handleEnterTable(table, 'crew-crib-summary') : undefined}
                 onInvite={table ? () => void handleCreateInvite(table) : undefined}
                 onViewReceipts={() => toast.info('Receipts unlock after hands finish at the crib.')}
               />

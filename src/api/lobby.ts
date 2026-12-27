@@ -1,6 +1,6 @@
 import client from './client';
 import { QuickPlayReason } from './tables';
-import { Table } from '../types/game';
+import { GameMode, Table } from '../types/game';
 
 export interface LobbySummary {
   onlinePlayers: number;
@@ -16,7 +16,17 @@ export const getLobbySummary = async (): Promise<LobbySummary> => {
   return data;
 };
 
+export interface RtcAdmissionEligibility {
+  stakeTier: number;
+  mode: GameMode;
+  stakeRtc: number;
+  requiredRtc: number;
+  canAfford: boolean | null;
+  additionalRtc: number | null;
+}
+
 export interface LobbyActivationState {
+  rtcAdmission?: Record<string, RtcAdmissionEligibility>;
   generatedAt: string;
   summary: LobbySummary;
   playerState: {
