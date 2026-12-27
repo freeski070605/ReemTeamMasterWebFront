@@ -358,131 +358,58 @@ const Account: React.FC = () => {
     <div className="relative space-y-6">
       <div className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-amber-300/10 blur-3xl account-aura" />
 
-      <header className="account-reveal account-hero rt-landscape-compact-card relative overflow-hidden rounded-[30px] border border-white/15 p-7 sm:p-9">
-        <div className="account-hero-pattern pointer-events-none absolute inset-0 opacity-90" />
-        <div className="relative z-10 grid gap-8 xl:grid-cols-[1.35fr_0.65fr]">
-          <div>
-            <div className="inline-flex items-center rounded-full border border-white/20 bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-white/75">
-              Player account
-            </div>
-            <h1 className="mt-4 text-4xl leading-[1.03] rt-page-title sm:text-5xl">
-              {user?.username ? `${user.username}'s account` : 'Player account'}
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm text-white/72 sm:text-base">
-              Keep both bankrolls ready, set your table identity, and control payouts from one tuned panel.
-            </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">USD Wallet</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {usdBalanceError || usdBalance === null ? 'Unavailable' : formatUsdBalance(usdBalance)}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Reem Team Cash</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {rtcBalanceError || rtcBalance === null ? 'Unavailable' : formatRtcBalance(rtcBalance)}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Wallet Status</div>
-                <div className="mt-2 text-2xl rt-page-title">{walletSyncLabel}</div>
+      <header className="account-reveal relative overflow-hidden rounded-[30px] border border-amber-300/25 bg-gradient-to-br from-emerald-950 via-neutral-950 to-neutral-900 p-5 sm:p-9">
+        <div className="account-hero-pattern pointer-events-none absolute inset-0 opacity-40" />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-5">
+            <PlayerAvatar player={{ name: user?.username || 'Player', avatarUrl: user?.avatarUrl }} size="lg" />
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.22em] text-amber-200">Player career</p>
+              <h1 className="mt-2 break-all text-3xl rt-page-title sm:text-5xl">{user?.username || 'Player'}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${vipBadgeClass}`}>
+                  {isVipActive ? 'VIP member' : `VIP ? ${vipStatusLabel}`}
+                </span>
+                <a href="#identity" className="text-sm text-white/75 underline underline-offset-4">Edit profile</a>
               </div>
             </div>
           </div>
-
-          <aside className="rt-glass rounded-2xl p-5">
-            <div className="text-xs uppercase tracking-[0.2em] text-white/55">Session Snapshot</div>
-            <div className="mt-3 text-xl rt-page-title text-white">{user?.username || 'Player'}</div>
-            <p className="mt-1 text-sm text-white/65">{user?.email || 'No email loaded'}</p>
-
-            <nav className="rt-play-nav mt-5" aria-label="Account sections">
-              <a href="#stats">Player record</a><a href="#activity">Wallet activity</a><a href="#identity">Customize avatar</a>
-            </nav>
-          </aside>
+          <nav className="rt-play-nav" aria-label="Account sections">
+            <a href="#stats">Career</a><a href="#wallet">Wallet</a><a href="#identity">Settings</a>
+          </nav>
         </div>
       </header>
 
-      <section className="rt-landscape-tight-gap grid grid-cols-1 gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <div className="space-y-6">
-          <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '60ms' }}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-white/50">Player Stats</div>
-                <h2 id="stats" className="mt-2 text-2xl rt-page-title">Lifetime record</h2>
-                <p className="mt-2 text-sm text-white/65">
-                  A quick read on what this account has earned and how it has performed across ReemTeam tables.
-                </p>
-              </div>
-              <span className="rounded-full border border-white/14 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.17em] text-white/70">
-                {accountStatsLoading ? 'Syncing' : accountStatsError ? 'Unavailable' : 'Live Summary'}
-              </span>
-            </div>
+      <section id="stats" className="account-reveal scroll-mt-20 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl rt-page-title">Career overview</h2>
+          <span role="status" className="text-sm text-white/65">
+            {accountStatsLoading ? 'Loading career statistics?' : accountStatsError ? 'Statistics unavailable' : 'Lifetime record'}
+          </span>
+        </div>
+        {accountStatsError && <div role="alert" className="rounded-xl border border-red-300/25 p-4 text-sm text-red-200">
+          {accountStatsError} <button className="rt-check" onClick={() => void fetchAccountStats()}>Retry</button>
+        </div>}
+        <PlayerRecord stats={accountStats} loading={accountStatsLoading} playerId={user?._id} />
+      </section>
 
-            {accountStatsError ? <p className="mt-4 text-sm text-red-300">{accountStatsError}</p> : null}
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">RTC Earned</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.rtcEarned ?? 0)}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">USD Earned</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.usdEarned ?? 0)}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Total Reems</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : (accountStats?.totalReems ?? 0).toLocaleString('en-US')}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Total Wins</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : (accountStats?.totalWins ?? 0).toLocaleString('en-US')}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Matches Played</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : (accountStats?.matchesPlayed ?? 0).toLocaleString('en-US')}
-                </div>
-              </div>
-              <div className="account-stat-tile rounded-2xl p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/55">Win Rate</div>
-                <div className="mt-2 text-2xl rt-page-title">
-                  {!accountStats ? 'Unavailable' : `${(accountStats?.winRate ?? 0).toFixed(1)}%`}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Biggest USD Payout</div>
-                <div className="mt-2 text-lg rt-page-title text-white">
-                  {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.biggestUsdPayout ?? 0)}
-                </div>
-                <div className="mt-1 text-xs text-white/55">
-                  Net USD: {!accountStats ? 'Unavailable' : formatUsdBalance(accountStats?.usdNet ?? 0)}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-white/50">Biggest RTC Payout</div>
-                <div className="mt-2 text-lg rt-page-title text-white">
-                  {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.biggestRtcPayout ?? 0)}
-                </div>
-                <div className="mt-1 text-xs text-white/55">
-                  Net RTC: {!accountStats ? 'Unavailable' : formatRtcBalance(accountStats?.rtcNet ?? 0)}
-                </div>
-              </div>
-            </div>
-            <PlayerRecord stats={accountStats} />
+      <section id="wallet" className="scroll-mt-20 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl rt-page-title">Wallet & activity</h2>
+          <span className="text-sm text-white/65">{walletSyncLabel}</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="account-stat-tile rounded-2xl p-4">
+            <p className="text-sm text-white/65">USD Wallet</p>
+            <p className="mt-2 text-2xl rt-page-title">{usdBalanceLoading ? 'Loading?' : usdBalanceError || usdBalance === null ? 'Unavailable' : formatUsdBalance(usdBalance)}</p>
           </div>
-
+          <div className="account-stat-tile rounded-2xl p-4">
+            <p className="text-sm text-white/65">Reem Team Cash</p>
+            <p className="mt-2 text-2xl rt-page-title">{rtcBalanceLoading ? 'Loading?' : rtcBalanceError || rtcBalance === null ? 'Unavailable' : formatRtcBalance(rtcBalance)}</p>
+          </div>
+        </div>
+        <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+          <div className="min-w-0 space-y-6">
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '80ms' }}>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -609,17 +536,24 @@ const Account: React.FC = () => {
             </p>
           </div>
 
-          <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '200ms' }}>
-            <section id="activity"><TransactionHistory embedded pageSize={10} /></section>
+          </div>
+          <div className="min-w-0 space-y-6">
+            <PayoutForm />
+            <div className="account-reveal rt-panel-strong min-w-0 rounded-2xl p-4 sm:p-6">
+              <section id="activity"><TransactionHistory embedded pageSize={10} /></section>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="space-y-6">
+      <section id="identity" className="scroll-mt-20 space-y-5">
+        <h2 className="text-2xl rt-page-title">Account settings</h2>
+        <div className="grid min-w-0 gap-6 xl:grid-cols-2">
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '110ms' }}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Player Identity</div>
-                <h2 id="identity" className="mt-2 text-2xl rt-page-title">Table identity</h2>
+                <h2 className="mt-2 text-2xl rt-page-title">Table identity</h2>
               </div>
               <span className="rounded-full border border-white/14 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.17em] text-white/70">
                 {hasCustomAvatar ? 'Custom Avatar' : 'Default Avatar'}
@@ -775,9 +709,7 @@ const Account: React.FC = () => {
             </div>
           </div>
 
-          <div className="account-reveal" style={{ animationDelay: '230ms' }}>
-            <PayoutForm />
-          </div>
+
         </div>
       </section>
 
