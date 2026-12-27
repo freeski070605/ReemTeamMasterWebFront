@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Copy, Send } from "lucide-react";
+import { Copy, Send, Trophy, Crown } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
   ReemEvent,
@@ -32,11 +32,12 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
   };
 
   return (
-    <div className="space-y-5">
-      <section className="rt-panel-strong rounded-[28px] border border-amber-200/20 p-6">
+    <div className="mx-auto max-w-7xl space-y-5">
+      <section className="rt-panel-strong rounded-[28px] border border-amber-200/25 bg-gradient-to-br from-amber-950/60 to-black/40 p-6 md:p-8">
         <div className="text-[11px] uppercase tracking-[0.2em] text-amber-100/70">{event.createdBy === "seed-admin" ? "Example event" : "Local event"} / {event.status === "completed" ? "Final results" : "Current standings"}</div>
+        <Trophy className="mt-4 h-9 w-9 text-amber-200" />
         <h1 className="mt-3 text-4xl rt-page-title">{event.name}</h1>
-        <p className="mt-3 text-sm text-white/70">{event.handLimit} hands. Ranked by final stack.</p>
+        <p className="mt-3 text-sm text-white/70">{event.handLimit} hands | RTC standings</p>
         <p className="mt-1 text-sm text-amber-100/80">{event.crownDurationText || "Crown stays until next week."}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -49,8 +50,8 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
 
       <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <article className="rt-panel-strong rounded-[28px] border border-white/10 p-5">
-          <div className="text-[11px] uppercase tracking-[0.2em] text-white/48">Main Winner</div>
-          <h2 className="mt-3 text-3xl rt-page-title">{winner?.playerName ?? "Crown open"}</h2>
+          <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-amber-200"><Crown className="h-5 w-5" /> {event.status === "completed" ? "Main Winner" : "Current Leader"}</div>
+          <h2 className="mt-3 text-3xl rt-page-title">{winner?.playerName ?? "No leader recorded"}</h2>
           {winner ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Stat label="Final Stack" value={formatRoundDeltaAmount(winner.currentStackRtc, "RTC")} />
@@ -60,7 +61,7 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
             </div>
           ) : null}
           <div className="mt-4 rounded-2xl border border-amber-200/24 bg-amber-300/10 p-3 text-sm text-amber-50">
-            {event.winnerBadgeLabel || "Crib Winner"} | {event.rewardText || event.prizeLabel || "Crown earned"}
+            {event.winnerBadgeLabel || "Crib Winner"} | {event.rewardText || event.prizeLabel || "Crown"}
           </div>
         </article>
 
@@ -82,8 +83,8 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
               <tbody>
                 {!leaderboard.length && <tr><td colSpan={7} className="py-4">No standings recorded yet.</td></tr>}
                 {leaderboard.map((player, index) => (
-                  <tr key={player.playerId} className="border-t border-white/8 text-white/72">
-                    <td className="py-2 pr-3">{index + 1}</td>
+                  <tr key={player.playerId} className={`border-t border-white/10 text-white/72 ${index === 0 ? "bg-amber-400/10" : ""}`}>
+                    <td className="py-3 pr-3 font-semibold">{index === 0 ? <Trophy aria-label="First place" className="h-4 w-4 text-amber-200" /> : index + 1}</td>
                     <td className="py-2 pr-3 font-semibold text-white">{player.playerName}</td>
                     <td className="py-2 pr-3">{formatRoundDeltaAmount(player.currentStackRtc, "RTC")}</td>
                     <td className="py-2 pr-3">{formatRoundDeltaAmount(player.netRtc, "RTC")}</td>

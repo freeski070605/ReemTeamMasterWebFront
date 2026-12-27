@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Crown, Trophy, Users, Ticket, CalendarDays, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import client from '../api/client';
 import { Button } from '../components/ui/Button';
@@ -78,7 +79,7 @@ const ContestLobby: React.FC = () => {
 
   const getPreferredTicketId = (contestId: string): string => {
     const selected = selectedTicketByContest[contestId];
-    if (selected) {
+    if (selected && availableTickets.some((ticket) => ticket._id === selected)) {
       return selected;
     }
     return availableTickets[0]?._id ?? '';
@@ -210,15 +211,21 @@ const ContestLobby: React.FC = () => {
   if (error) {
     return (
       <div className="rt-panel-strong rounded-2xl p-8 text-center text-red-300">
-        {error}
+        <h1 className="rt-page-title text-2xl">Cash Crown unavailable</h1>
+        <p className="my-4" role="alert">{error}</p>
+        <Button onClick={() => void fetchLobbyData()}>Try again</Button>
       </div>
     );
   }
 
+  const featuredContest = filteredContests.find((contest) => contest.status === 'open' && !isContestFull(contest));
+  const usd = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
   return (
-    <div className="space-y-6">
-      <header className="rt-landscape-compact-card rt-panel-strong rounded-3xl p-7">
-        <div className="text-xs uppercase tracking-[0.2em] text-white/50">Cash Crown Tournament Lobby</div>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <header className="rt-landscape-compact-card rt-panel-strong relative overflow-hidden rounded-3xl border border-amber-300/30 bg-gradient-to-br from-amber-950/70 via-black/40 to-black/70 p-6 md:p-9">
+        <Crown aria-hidden="true" className="absolute right-6 top-6 h-24 w-24 text-amber-300/10 md:h-40 md:w-40" />
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-200"><Crown className="h-4 w-4" /> Cash Crown Tournament Lobby</div>
         <h1 className="mt-2 text-4xl rt-page-title font-semibold">Join Cash Crown Tournaments</h1>
         <p className="mt-2 text-white/65">
           Cash Crowns are tournament play. For Reem Team Cash games, start in Cribs. Buy in with USD or redeem
@@ -231,19 +238,36 @@ const ContestLobby: React.FC = () => {
         </div>
       </header>
 
+      {featuredContest && (
+        <section className="rt-panel-strong rounded-3xl border border-amber-300/30 bg-gradient-to-r from-amber-900/30 to-transparent p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-200"><Trophy className="h-4 w-4" /> Featured open tournament</div>
+              <h2 className="mt-2 text-2xl rt-page-title">{getContestDisplayName(featuredContest.contestId)}</h2>
+              <p className="mt-2 text-sm text-white/70">{usd(featuredContest.entryFee)} USD buy-in | {getParticipantCount(featuredContest)}/{featuredContest.playerCount} registered</p>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-widest text-amber-100/70">Locked prize pool | USD</div>
+              <div className="mt-1 text-3xl font-bold text-amber-200">{usd(featuredContest.prizePool)}</div>
+              <a href="#featured-cash-crown" className="mt-2 inline-block text-sm font-semibold text-amber-100 underline">View entry options</a>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rt-landscape-compact-card rt-glass rounded-2xl p-4">
-          <div className="text-xs uppercase tracking-[0.2em] text-white/50">Open / Joined Tournaments</div>
+          <div className="text-xs uppercase tracking-[0.2em] text-white/50"><Users className="mb-2 h-5 w-5 text-amber-200" /> Matching tournaments</div>
           <div className="mt-2 text-3xl rt-page-title">{filteredContests.length}</div>
         </div>
         <div className="rt-landscape-compact-card rt-glass rounded-2xl p-4">
-          <div className="text-xs uppercase tracking-[0.2em] text-white/50">Redeemable Tickets</div>
+          <div className="text-xs uppercase tracking-[0.2em] text-white/50"><Ticket className="mb-2 h-5 w-5 text-amber-200" /> Redeemable Tickets</div>
           <div className="mt-2 text-3xl rt-page-title">{availableTickets.length}</div>
         </div>
         <div className="rt-landscape-compact-card rt-glass rounded-2xl p-4 flex flex-col justify-between">
           <div className="text-xs uppercase tracking-[0.2em] text-white/50">Sync</div>
           <Button size="sm" variant="secondary" onClick={() => void fetchLobbyData()}>
-            Refresh Tournaments
+            <RefreshCw className="mr-2 h-4 w-4" /> Refresh Tournaments
           </Button>
         </div>
       </section>
@@ -273,7 +297,10 @@ const ContestLobby: React.FC = () => {
 
       {filteredContests.length === 0 ? (
         <div className="rt-panel-strong rounded-2xl p-8 text-center text-white/70">
-          No Cash Crown tournaments match the current filter.
+          <Trophy className="mx-auto mb-3 h-9 w-9 text-amber-200/70" />
+          <h2 className="rt-page-title text-xl">{contests.length === 0 ? 'No tournaments available' : 'No matching tournaments'}</h2>
+          <p className="mt-2">Check back for new Cash Crown registrations or adjust your filters.</p>
+          <Button className="mt-4" variant="secondary" onClick={() => { setStakeFilter('all'); setJoinedOnly(false); }}>Clear filters</Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -285,45 +312,49 @@ const ContestLobby: React.FC = () => {
             const preferredTicketId = getPreferredTicketId(contest.contestId);
 
             return (
-              <article key={contest.contestId} className="rt-landscape-compact-card rt-panel-strong rounded-2xl p-6">
+              <article key={contest.contestId} id={featuredContest?.contestId === contest.contestId ? "featured-cash-crown" : undefined} className="rt-landscape-compact-card rt-panel-strong flex flex-col rounded-3xl border border-white/10 p-5 scroll-mt-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <div className="text-xs uppercase tracking-[0.18em] text-white/50">Crown ID</div>
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-amber-200"><Crown className="h-4 w-4" /> Cash Crown</div>
                     <h2 className="mt-1 text-xl rt-page-title">{getContestDisplayName(contest.contestId)}</h2>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClasses(contest.status)}`}>
-                    {getContestStatusLabel(contest.status)}
+                    {contest.status === "open" && contestFull ? "Full" : getContestStatusLabel(contest.status)}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-sm mb-5">
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                     <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Buy-In</div>
-                    <div className="mt-1 text-white rt-page-title text-lg">${contest.entryFee}</div>
+                    <div className="mt-1 text-white rt-page-title text-lg">{usd(contest.entryFee)} <span className="text-xs text-white/60">USD</span></div>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Locked Pool</div>
-                    <div className="mt-1 text-white rt-page-title text-lg">${contest.prizePool}</div>
+                  <div className="rounded-xl border border-amber-300/20 bg-amber-500/10 p-3">
+                    <div className="text-amber-100/70 text-xs uppercase tracking-[0.14em]">Locked Pool</div>
+                    <div className="mt-1 text-amber-200 text-xl font-bold">{usd(contest.prizePool)} <span className="text-xs">USD</span></div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3 col-span-2">
-                    <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Seats</div>
+                    <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Registration</div>
                     <div className="mt-1 text-white rt-page-title text-lg">
                       {participantCount}/{contest.playerCount}
                     </div>
-                    <progress aria-label="Registered seats" className="rt-seat-progress" value={participantCount} max={contest.playerCount} />
+                    <progress aria-label="Registered seats" className="rt-seat-progress" value={participantCount} max={contest.playerCount || 1} />
+                    <p className="mt-2 text-xs text-white/60">{Math.max(0, contest.playerCount - participantCount)} seats remaining</p>
                     {joined && (
-                      <div className="mt-2 text-xs text-emerald-300">You are locked into this crown.</div>
+                      <div className="mt-2 text-xs text-emerald-300"><CheckCircle2 className="mr-1 inline h-4 w-4" /> You are registered.</div>
                     )}
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="mb-4 flex items-center gap-2 text-xs text-white/60"><CalendarDays className="h-4 w-4 shrink-0" /> Schedule unavailable</div>
+                {!joined && <div className="mb-3 text-xs text-white/70">{!currentUserId ? 'Sign in required' : contestFull ? 'Registration full' : availableTickets.length ? 'USD or eligible ticket entry' : 'USD entry | no eligible tickets'}</div>}
+                <div className="mt-auto space-y-3">
                   <Button
                     className="w-full"
                     disabled={joining || (!joined && contestFull)}
+                    aria-busy={joining}
                     onClick={() => void handleContestJoin(contest, 'usd')}
                   >
-                    {joined ? 'Enter Tournament Table' : contestFull ? 'Tournament Full' : 'Buy In with USD'}
+                    {joining ? 'Joining...' : joined ? 'Enter Tournament Table' : contestFull ? 'Tournament Full' : 'Buy In with USD'}
                   </Button>
 
                   {!joined && (
@@ -369,11 +400,11 @@ const ContestLobby: React.FC = () => {
       )}
       {contests.some(contest => isUserJoined(contest) && contest.status === 'completed') && (
         <section className="rt-panel-strong rounded-2xl p-5">
-          <h2 className="rt-page-title text-2xl">Completed tournaments</h2>
+          <h2 className="rt-page-title text-2xl"><Trophy className="mr-2 inline h-6 w-6 text-amber-200" /> Completed tournaments</h2>
           {contests.filter(contest => isUserJoined(contest) && contest.status === 'completed').map(contest =>
             <div key={contest.contestId} className="rt-record-row">
               <span>{getContestDisplayName(contest.contestId)}</span>
-              <span>{getParticipantCount(contest)} entrants / ${contest.prizePool} pool</span>
+              <span>{getParticipantCount(contest)} entrants | {usd(contest.prizePool)} USD pool</span>
             </div>)}
           <Link to="/account#activity" className="mt-3 inline-block underline">Review wallet activity</Link>
         </section>
