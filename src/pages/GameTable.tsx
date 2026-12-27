@@ -1903,8 +1903,9 @@ const GameTable: React.FC = () => {
     isDiscardStep &&
     selectedCards.length === 1 &&
     isRestrictedDiscardCard(selectedCards[0]);
+  const canRequestDeckDraw = isDrawStep && !hideCardsForPresentation;
   const canDrawFromDeck =
-    isDrawStep && gameState.deckCount > 0 && !hideCardsForPresentation;
+    canRequestDeckDraw && gameState.deckCount > 0;
   const canDrawFromDiscard =
     isDrawStep && gameState.discardPile.length > 0 && !hideCardsForPresentation;
   const canTapDiscardPileToFinishTurn = isDiscardStep && !hideCardsForPresentation;
@@ -2927,7 +2928,7 @@ const GameTable: React.FC = () => {
                 </div>
                 <p role="status">{inlineFeedback?.message || guidanceBannerText || ambientCenterStatusText}</p>
                 <div className="rt-portrait-piles">
-                  <button aria-label="Draw from deck" disabled={!canDrawFromDeck} onClick={handleDeckClick}>
+                  <button type="button" aria-label="Draw from deck" disabled={!canRequestDeckDraw} onClick={handleDeckClick}>
                     <img src={backCardImage} alt="" />Draw / {gameState.deckCount}
                   </button>
                   <button aria-label="Discard pile" disabled={!(canDrawFromDiscard || canTapDiscardPileToFinishTurn)} onClick={handleDiscardPileClick}>

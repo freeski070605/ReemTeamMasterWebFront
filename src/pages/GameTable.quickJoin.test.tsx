@@ -219,3 +219,44 @@ test('an explicit crib selection cancels a pending Browse Cribs Quick Join recom
   await act(async () => resolveRecommendation({ tableId: fallbackId, reason: 'filling_fast' }));
   expect(screen.getByTestId('location').textContent).toBe(`/game/${preferredId}?entry=browse-table-card:false`);
 });
+
+test.each([false, true])('deck drawing respects turn eligibility in portrait=%s even when the displayed count is zero', portrait => {
+  (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
+    matches: portrait && query.includes('orientation: portrait'),
+    addListener: jest.fn(), removeListener: jest.fn(), addEventListener: jest.fn(), removeEventListener: jest.fn(),
+  }));
+  const socket = renderTable('?entry=browse-cribs');
+  const player = {
+    userId, username: user.username, hand: [], handCount: 5, isAI: false,
+    spreads: [], hasDrawnThisTurn: false, hasTakenActionThisTurn: false,
+    hasDiscardedThisTurn: false, currentBuyIn: 5,
+  };
+  const state = {
+    tableId: preferredId, revision: 1, status: 'in-progress', players: [player, {
+      ...player, userId: fallbackId, username: 'Opponent', isAI: true,
+    }], currentPlayerIndex: 0, currentDealerIndex: 1, deckCount: 0, discardPile: [],
+    turn: 2, turnDurationMs: 60000, turnExpiresAt: Date.now() + 60000,
+    baseStake: 5, pot: 10, lockedAntes: {}, lastAction: null, roundEndedBy: null,
+  };
+  act(() => socket.receive('initialGameState', state));
+  const deck = screen.getByRole('button', { name: 'Draw from deck' });
+  expect(Boolean(deck.closest('.rt-portrait'))).toBe(portrait);
+  const draws = () => socket.emit.mock.calls.filter(([event]) => event === 'drawCard');
+  fireEvent.click(deck);
+  expect(draws()).toEqual([['drawCard', { tableId: preferredId, userId, source: 'deck', expectedRevision: 1 }]]);
+
+  act(() => socket.receive('gameStateUpdate', { ...state, revision: 2, currentPlayerIndex: 1, deckCount: 12 }));
+  fireEvent.click(deck);
+  expect(draws()).toHaveLength(1);
+
+  act(() => socket.receive('gameStateUpdate', { ...state, revision: 3, deckCount: 12,
+    players: [{ ...player, hasDrawnThisTurn: true }, state.players[1]],
+  }));
+  fireEvent.click(deck);
+  expect(draws()).toHaveLength(1);
+
+  act(() => socket.receive('gameStateUpdate', { ...state, revision: 4, deckCount: 12 }));
+  fireEvent.click(deck);
+  expect(draws()).toHaveLength(2);
+  expect(draws()[1][1]).toEqual({ tableId: preferredId, userId, source: 'deck', expectedRevision: 4 });
+});
