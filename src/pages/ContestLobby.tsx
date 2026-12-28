@@ -222,7 +222,7 @@ const ContestLobby: React.FC = () => {
   const usd = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="rt-tournaments mx-auto max-w-7xl space-y-6">
       <header className="rt-landscape-compact-card rt-panel-strong relative overflow-hidden rounded-3xl border border-amber-300/30 bg-gradient-to-br from-amber-950/70 via-black/40 to-black/70 p-6 md:p-9">
         <Crown aria-hidden="true" className="absolute right-6 top-6 h-24 w-24 text-amber-300/10 md:h-40 md:w-40" />
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-200"><Crown className="h-4 w-4" /> Cash Crown Tournament Lobby</div>
@@ -249,7 +249,7 @@ const ContestLobby: React.FC = () => {
             <div>
               <div className="text-xs uppercase tracking-widest text-amber-100/70">Locked prize pool | USD</div>
               <div className="mt-1 text-3xl font-bold text-amber-200">{usd(featuredContest.prizePool)}</div>
-              <a href="#featured-cash-crown" className="mt-2 inline-block text-sm font-semibold text-amber-100 underline">View entry options</a>
+              <a href="#featured-cash-crown" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-amber-100 underline lg:min-h-0">View entry options</a>
             </div>
           </div>
         </section>
@@ -313,7 +313,7 @@ const ContestLobby: React.FC = () => {
 
             return (
               <article key={contest.contestId} id={featuredContest?.contestId === contest.contestId ? "featured-cash-crown" : undefined} className="rt-landscape-compact-card rt-panel-strong flex flex-col rounded-3xl border border-white/10 p-5 scroll-mt-6">
-                <div className="flex items-start justify-between mb-4">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
                   <div>
                     <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-amber-200"><Crown className="h-4 w-4" /> Cash Crown</div>
                     <h2 className="mt-1 text-xl rt-page-title">{getContestDisplayName(contest.contestId)}</h2>

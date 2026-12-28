@@ -355,7 +355,7 @@ const Account: React.FC = () => {
   }, [isVipActive, vipStatus]);
 
   return (
-    <div className="relative space-y-6">
+    <div className="rt-account relative space-y-6">
       <div className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-amber-300/10 blur-3xl account-aura" />
 
       <header className="account-reveal relative overflow-hidden rounded-[30px] border border-amber-300/25 bg-gradient-to-br from-emerald-950 via-neutral-950 to-neutral-900 p-5 sm:p-9">
@@ -411,7 +411,7 @@ const Account: React.FC = () => {
         <div className="grid min-w-0 gap-6 xl:grid-cols-2">
           <div className="min-w-0 space-y-6">
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '80ms' }}>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Deposit Wallet</div>
                 <h2 className="mt-2 text-2xl rt-page-title">Top Up USD Balance</h2>
@@ -459,7 +459,7 @@ const Account: React.FC = () => {
           </div>
 
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '140ms' }}>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Reem Team Cash Wallet</div>
                 <h2 className="mt-2 text-2xl rt-page-title">Load RTC for Crib Lanes</h2>
@@ -515,12 +515,12 @@ const Account: React.FC = () => {
                       className="group relative rounded-2xl border border-white/14 bg-black/20 p-4 text-left transition hover:border-amber-300/40 hover:bg-black/35 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isBestValue && (
-                        <span className="absolute right-3 top-3 rounded-full border border-amber-200/50 bg-amber-200/18 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-amber-100">
+                        <span className="mb-2 inline-block rounded-full lg:absolute lg:right-3 lg:top-3 lg:mb-0 border border-amber-200/50 bg-amber-200/18 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-amber-100">
                           Best Value
                         </span>
                       )}
                       <div className="text-[11px] uppercase tracking-[0.17em] text-white/55">${bundle.usdPrice.toFixed(2)} USD</div>
-                      <div className="mt-1 text-2xl rt-page-title text-white">{formatRTCCompactAmount(bundle.rtcAmount)} RTC</div>
+                      <div className="mt-1 break-words text-2xl rt-page-title text-white">{formatRTCCompactAmount(bundle.rtcAmount)} RTC</div>
                       <div className="mt-1 text-xs text-white/62">{formatRTCCompactAmount(rtcPerDollar)} RTC per $1</div>
                       <div className="mt-3 text-xs text-amber-100/90">
                         {isPurchasing ? 'Redirecting to checkout...' : 'Buy this bundle'}
@@ -550,7 +550,7 @@ const Account: React.FC = () => {
         <h2 className="text-2xl rt-page-title">Account settings</h2>
         <div className="grid min-w-0 gap-6 xl:grid-cols-2">
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '110ms' }}>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">Player Identity</div>
                 <h2 className="mt-2 text-2xl rt-page-title">Table identity</h2>
@@ -561,7 +561,7 @@ const Account: React.FC = () => {
             </div>
 
             <div className="mt-5 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.05] to-amber-300/[0.04] p-4">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
                 <PlayerAvatar
                   player={{ name: user?.username || 'Player', avatarUrl: user?.avatarUrl }}
                   size="lg"
@@ -582,7 +582,7 @@ const Account: React.FC = () => {
                 className="block cursor-pointer rounded-2xl border border-dashed border-white/25 bg-white/[0.02] px-4 py-4 transition hover:border-amber-300/45 hover:bg-white/[0.05]"
               >
                 <div className="text-xs uppercase tracking-[0.18em] text-white/55">Upload Avatar</div>
-                <div className="mt-2 text-sm text-white/88">{file ? file.name : 'Choose an image file'}</div>
+                <div className="mt-2 break-all text-sm text-white/88">{file ? file.name : 'Choose an image file'}</div>
                 <div className="mt-1 text-xs text-white/50">PNG, JPG, GIF, or WEBP</div>
               </label>
               <input
@@ -610,7 +610,7 @@ const Account: React.FC = () => {
                       aria-pressed={isSelected}
                       type="button"
                       onClick={() => void selectDefaultAvatar(avatarPath)}
-                      className={`relative rounded-2xl border p-1 transition ${
+                      className={`rt-avatar-choice relative rounded-2xl border p-1 transition ${
                         isSelected
                           ? 'border-amber-300/70 bg-amber-300/10'
                           : 'border-white/14 bg-black/15 hover:border-white/35'
@@ -630,7 +630,7 @@ const Account: React.FC = () => {
           </div>
 
           <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '150ms' }}>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">VIP Membership</div>
                 <h2 className="mt-2 text-2xl rt-page-title">Private RTC + USD Tables</h2>

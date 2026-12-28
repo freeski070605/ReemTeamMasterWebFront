@@ -320,7 +320,7 @@ const TableSelect: React.FC = () => {
   if (error) return <div className="rt-panel-strong rounded-2xl p-8 text-center text-red-300">{error}</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="rt-lobby space-y-6">
       <header className="rt-panel-strong overflow-hidden rounded-3xl">
         <div className="flex flex-col gap-5 border-b border-white/10 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -347,19 +347,19 @@ const TableSelect: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-2xl rt-page-title">Find a crib</h2><p className="mt-1 text-sm text-white/60">{filteredTables.length} of {visibleTables.length} cribs{launchpad ? ` ? ${launchpad.summary.onlinePlayers} online` : ''}</p></div>
-          <Link to="/contests" className="inline-flex items-center gap-2 text-sm font-semibold text-amber-200">Cash Crown tournaments <ArrowRight className="h-4 w-4" /></Link>
+          <Link to="/contests" className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-amber-200 lg:min-h-0">Cash Crown tournaments <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="rt-panel-strong grid gap-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
-          <label className="grid gap-1 text-sm text-white/70">Search cribs
+          <label className="grid min-w-0 gap-1 text-sm text-white/70">Search cribs
             <span className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-white/50" /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, stake or crib ID" className="h-10 w-full rounded-xl border border-white/15 bg-black/30 pl-9 pr-3 text-white placeholder:text-white/40 focus:ring-2 focus:ring-amber-300" /></span>
           </label>
-          <label className="grid gap-1 text-sm text-white/70">Status<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={availability} onChange={event => setAvailability(event.target.value)}>
+          <label className="grid min-w-0 gap-1 text-sm text-white/70">Status<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={availability} onChange={event => setAvailability(event.target.value)}>
             <option value="all">All statuses</option><option value="open">Open seats</option><option value="playing">In game</option><option value="waiting">Waiting</option>
           </select></label>
-          <label className="grid gap-1 text-sm text-white/70">Stake<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={stakeChoice} onChange={event => setStakeChoice(event.target.value)}>
+          <label className="grid min-w-0 gap-1 text-sm text-white/70">Stake<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={stakeChoice} onChange={event => setStakeChoice(event.target.value)}>
             <option value="all">All stakes</option>{stakeChoices.map(([stake]) => <option value={stake} key={stake}>{stake}</option>)}
           </select></label>
-          <label className="grid gap-1 text-sm text-white/70">Access<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={access} onChange={event => setAccess(event.target.value)}>
+          <label className="grid min-w-0 gap-1 text-sm text-white/70">Access<select className="h-10 w-full rounded-xl border border-white/15 bg-[#101713] px-3 text-white focus:ring-2 focus:ring-amber-300" value={access} onChange={event => setAccess(event.target.value)}>
             <option value="all">All cribs</option><option value="public">Public</option><option value="private">Invite only</option>
           </select></label>
         </div>

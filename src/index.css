@@ -700,3 +700,85 @@ a {
   .rt-home-hero { border-radius: 1.25rem; }
   .rt-home-hero h1 { font-size: clamp(2.15rem, 10vw, 2.65rem); }
 }
+
+/* Mobile platform layouts (the game route uses a separate shell). */
+@media (max-width: 1023px) {
+  .rt-site-header-row {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    min-height: 3.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .rt-site-brand { min-width: 0; flex-shrink: 1; gap: 0.5rem; }
+  .rt-site-brand img { width: 2.5rem; height: 2.5rem; flex-shrink: 0; }
+  .rt-site-wordmark { font-size: clamp(1.125rem, 5vw, 1.5rem); }
+  .rt-site-menu-toggle { flex-shrink: 0; }
+  .rt-site-mobile-menu {
+    max-height: calc(var(--app-height) - 4rem - var(--safe-area-top) - var(--safe-area-bottom));
+  }
+
+  .rt-site-main { min-width: 0; padding-top: 1rem; padding-bottom: 1.5rem; }
+  .rt-site-shell .rt-skip {
+    top: calc(var(--safe-area-top) + 0.5rem);
+    left: calc(var(--safe-area-left) + 0.5rem);
+  }
+  .rt-site-main :is(.rt-home, .rt-lobby, .rt-account, .rt-tournaments) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rt-site-main :is(.rt-home, .rt-lobby, .rt-account, .rt-tournaments) :is(button, select, input:not([type="checkbox"]):not([type="file"]), textarea) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .rt-site-main :is(.rt-home, .rt-lobby, .rt-account, .rt-tournaments) button:not(.sr-only),
+  .rt-install-banner button {
+    min-height: 44px;
+    height: auto;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .rt-site-main :is(.rt-lobby, .rt-account, .rt-tournaments) :is(select, input:not([type="checkbox"]):not([type="file"]), textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .rt-site-main :is(.rt-home, .rt-lobby, .rt-account, .rt-tournaments) button svg { flex-shrink: 0; }
+  .rt-account .rt-controls > label { min-width: 0; max-width: 100%; }
+  .rt-account .rt-avatar-choice { padding-block: 0.25rem; }
+  .rt-account .rt-play-nav { width: 100%; }
+  .rt-site-shell .rt-modal { z-index: 60; }
+  .rt-site-shell .rt-modal-frame {
+    padding: max(0.75rem, var(--safe-area-top)) max(0.75rem, var(--safe-area-right)) max(0.75rem, var(--safe-area-bottom)) max(0.75rem, var(--safe-area-left));
+  }
+  .rt-site-shell .rt-modal-actions { flex-wrap: wrap; }
+  .rt-account .rt-play-nav a { justify-content: center; }
+  .rt-account .rt-panel-strong, .rt-tournaments article { min-width: 0; }
+  .rt-site-mobile-menu[hidden] { display: none; }
+  #wallet, #featured-cash-crown { scroll-margin-top: 5rem; }
+  .rt-site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+@media (max-width: 639px) {
+  .rt-site-main { padding-inline: 0.75rem; }
+  .rt-home { gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+  .rt-home-hero { min-height: auto; padding: 1.25rem; }
+  .rt-home-logo { width: 5.5rem; height: 5.5rem; margin-bottom: 0.75rem; }
+  .rt-home-hero-content { min-width: 0; width: 100%; }
+  .rt-home-actions { margin-top: 1.25rem; }
+  .rt-home-panel { padding: 1rem; }
+  .rt-home-guide > div, .rt-home-milestone > div { min-width: 0; }
+  .rt-account .rt-panel-strong, .rt-tournaments .rt-landscape-compact-card { padding: 1rem; }
+  .rt-account .rt-play-nav { display: grid; }
+  .rt-site-main .rt-account .rt-play-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rt-account .rt-play-nav a:first-child { grid-column: auto; }
+  .rt-account .rt-play-nav a { padding-inline: 0.4rem; }
+  .rt-tournaments .rt-record-row { flex-wrap: wrap; }
+  .rt-tournaments .rt-record-row > span { min-width: 0; }
+  .rt-tournaments .rt-check input { width: 1.125rem; height: 1.125rem; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1023px) {
+  .rt-home-hero { min-height: auto; padding: 1.5rem; }
+  .rt-home-logo { width: 5rem; height: 5rem; margin-bottom: 0.75rem; }
+  .rt-site-footer { padding-bottom: 1rem; }
+}

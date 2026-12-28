@@ -48,7 +48,7 @@ export const LobbyCribCard: React.FC<LobbyCribCardProps> = ({ table, recommended
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
           <div><div className="text-xs text-white/55">Stake</div><div className="text-2xl rt-page-title text-amber-300">{publicRtc && admission ? admission.stakeRtc.toLocaleString('en-US') : stake.amount}</div><div className="text-xs text-white/65">{publicRtc ? 'RTC' : stake.unit}</div></div>
           <div className="text-right"><div className="text-xs text-white/55">Occupancy</div><div className="text-xl rt-page-title">{table.currentPlayerCount}/{table.maxPlayers}</div><div className={`text-xs font-semibold ${available ? 'text-emerald-300' : 'text-white/60'}`}>{available ? `${available} seat${available === 1 ? '' : 's'} open` : 'Full'}</div></div>
         </div>
@@ -63,10 +63,10 @@ export const LobbyCribCard: React.FC<LobbyCribCardProps> = ({ table, recommended
         </div>}
         {table.crownHolder && <div className="flex items-center gap-2 text-sm text-amber-200"><Crown className="h-4 w-4 shrink-0" />{table.crownHolder}</div>}
         {table.hostNote && <p className="break-words text-sm text-white/65">{table.hostNote}</p>}
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          <Button className={onSpectate ? '' : 'col-span-2'} disabled={(!joinable || insufficient) && !reconnect} onClick={onJoin}>{reconnect ? 'Reconnect' : insufficient ? 'Insufficient RTC' : joinable ? 'Join Crib' : available ? 'Seat Unavailable' : 'Crib Full'}<ArrowRight className="ml-1 h-4 w-4" /></Button>
+        <div className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button className={onSpectate ? '' : 'sm:col-span-2'} disabled={(!joinable || insufficient) && !reconnect} onClick={onJoin}>{reconnect ? 'Reconnect' : insufficient ? 'Insufficient RTC' : joinable ? 'Join Crib' : available ? 'Seat Unavailable' : 'Crib Full'}<ArrowRight className="ml-1 h-4 w-4" /></Button>
           {onSpectate && <Button variant="secondary" onClick={onSpectate}><Eye className="mr-1 h-4 w-4" />Spectate</Button>}
-          <Button className="col-span-2" variant="ghost" onClick={onInvite}><Send className="mr-2 h-4 w-4" />Invite Crew</Button>
+          <Button className="sm:col-span-2" variant="ghost" onClick={onInvite}><Send className="mr-2 h-4 w-4" />Invite Crew</Button>
         </div>
       </div>
     </article>

@@ -172,11 +172,11 @@ const InstallPromptBanner: React.FC = () => {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] md:hidden"
+      className="pointer-events-none rt-install-banner md:hidden"
       style={{
-        paddingLeft: "calc(var(--safe-area-left) + 12px)",
-        paddingRight: "calc(var(--safe-area-right) + 12px)",
-        paddingBottom: "calc(var(--safe-area-bottom) + 12px)",
+        paddingLeft: "12px",
+        paddingRight: "12px",
+        paddingBottom: "12px",
       }}
     >
       <div className="pointer-events-auto mx-auto w-full max-w-md rounded-2xl border border-amber-300/35 bg-[#0f141b]/96 p-3 shadow-[0_14px_32px_rgba(0,0,0,0.42)] backdrop-blur-xl">
@@ -187,7 +187,7 @@ const InstallPromptBanner: React.FC = () => {
           </div>
           <button
             type="button"
-            className="rounded-md px-2 py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white"
+            className="min-h-[44px] shrink-0 rounded-md px-2 py-1 text-sm text-white/70 hover:bg-white/10 hover:text-white"
             onClick={() => dismissForNow()}
           >
             Later
@@ -200,7 +200,7 @@ const InstallPromptBanner: React.FC = () => {
             : iOSInstallMessage}
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {installMode === "android" ? (
             <>
               <Button size="sm" onClick={handleAndroidInstall} isLoading={isPromptingInstall}>

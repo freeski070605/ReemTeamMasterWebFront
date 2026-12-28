@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../ui/Button';
@@ -11,6 +11,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const safeAreaInsetStyle = useMemo(
     () => ({
       paddingLeft: "var(--safe-area-left)",
@@ -34,6 +35,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuToggle.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
 
   const navLinks = useMemo(
     () => {
@@ -77,7 +90,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </Link>
 
             {isAuthenticated && (
-              <nav className="rt-site-nav order-last hidden w-full flex-wrap items-center gap-1 lg:flex">
+              <nav aria-label="Main navigation" className="rt-site-nav order-last hidden w-full flex-wrap items-center gap-1 lg:flex">
                 {navLinks.map((link) => {
                   const active = location.pathname === link.to;
                   return (
@@ -134,6 +147,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
           <button
             type="button"
+            ref={menuToggle}
             className="rt-site-menu-toggle lg:hidden"
             aria-expanded={menuOpen} aria-controls="rt-mobile-menu"
             onClick={() => setMenuOpen((prev) => !prev)}
@@ -142,9 +156,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </button>
         </div>
 
-        {menuOpen && (
-          <div id="rt-mobile-menu" className="rt-site-mobile-menu lg:hidden px-4 py-4">
-            {isAuthenticated ? (
+        <nav id="rt-mobile-menu" aria-label="Mobile navigation" hidden={!menuOpen} className="rt-site-mobile-menu lg:hidden px-4 py-4">
+          {menuOpen && (
+            isAuthenticated ? (
               <div className="space-y-2">
                 <div className="rt-glass rounded-xl px-4 py-3">
                   <div className="text-[10px] uppercase tracking-[0.16em] text-white/45">Active Profile</div>
@@ -159,7 +173,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <Link
                     key={link.to}
                     to={link.to}
-                      aria-current={location.pathname === link.to ? 'page' : undefined}
+                    aria-current={location.pathname === link.to ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={`rt-nav-link block ${
                       location.pathname === link.to
@@ -179,20 +193,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <Link to="/login" onClick={() => setMenuOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full">
-                    Login
-                  </Button>
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="rt-nav-link flex items-center justify-center">
+                  Login
                 </Link>
-                <Link to="/register" onClick={() => setMenuOpen(false)}>
-                  <Button variant="primary" size="sm" className="w-full">
-                    Sign Up
-                  </Button>
+                <Link to="/register" onClick={() => setMenuOpen(false)} className="rt-nav-link flex items-center justify-center border-amber-300/35 bg-amber-300/10 text-amber-200">
+                  Sign Up
                 </Link>
               </div>
-            )}
-          </div>
-        )}
+            )
+          )}
+        </nav>
       </header>
 
       <main id="main" tabIndex={-1} className="rt-site-main mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
