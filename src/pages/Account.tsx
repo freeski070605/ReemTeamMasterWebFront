@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../store/authStore';
-import { AccountStats, createCheckout, getAccountStats } from '../api/wallet';
+import { AccountStats, createCheckout, DepositQuote, getAccountStats, getDepositQuote } from '../api/wallet';
 import { createRtcCheckout, getRtcBundles, RtcPurchaseBundle, requestRtcRefill } from '../api/rtc';
 import { cancelVipSubscription, createVipCheckout } from '../api/vip';
 import { PlayerRecord } from '../components/cribs/PlayerRecord';
@@ -51,6 +51,7 @@ const Account: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [depositBusy, setDepositBusy] = useState(false);
   const [customDeposit, setCustomDeposit] = useState('');
+  const [depositQuote, setDepositQuote] = useState<DepositQuote | null>(null);
   const [rtcBundles, setRtcBundles] = useState<RtcPurchaseBundle[]>([]);
   const [rtcBundlesLoading, setRtcBundlesLoading] = useState(true);
   const [rtcBundlesError, setRtcBundlesError] = useState<string | null>(null);
@@ -128,8 +129,21 @@ const Account: React.FC = () => {
     }
 
     setDepositBusy(true);
+    setDepositQuote(null);
     try {
-      const checkoutUrl = await createCheckout(amount);
+      setDepositQuote(await getDepositQuote(amount));
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Unable to calculate deposit.');
+    } finally {
+      setDepositBusy(false);
+    }
+  };
+
+  const confirmDeposit = async () => {
+    if (!depositQuote || depositBusy) return;
+    setDepositBusy(true);
+    try {
+      const checkoutUrl = await createCheckout(depositQuote.principalCents / 100, depositQuote);
       if (checkoutUrl) {
         window.location.href = checkoutUrl;
         return;
@@ -141,6 +155,7 @@ const Account: React.FC = () => {
         (error as any)?.response?.data?.errors?.[0]?.detail ||
         (error as any)?.response?.data?.message;
       toast.error(apiMessage || 'Failed to initiate deposit.');
+      setDepositQuote(null);
     } finally {
       setDepositBusy(false);
     }
@@ -443,17 +458,32 @@ const Account: React.FC = () => {
                 step="0.01"
                 placeholder="e.g. 75"
                 value={customDeposit}
-                onChange={(event) => setCustomDeposit(event.target.value)}
+                onChange={(event) => { setCustomDeposit(event.target.value); setDepositQuote(null); }}
+                disabled={depositBusy}
               />
               <Button
                 className="sm:mt-[1.55rem]"
                 disabled={depositBusy || !customDeposit.trim()}
                 onClick={handleCustomDeposit}
               >
-                Deposit Funds
+                Review Deposit
               </Button>
             </div>
 
+            {depositQuote && (
+              <div className="mt-4 space-y-3 rounded-xl border border-amber-300/25 bg-black/25 p-4">
+                <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm text-white/80">
+                  <dt>Requested USD deposit</dt><dd>{formatUsdBalance(depositQuote.principalCents / 100)}</dd>
+                  <dt>Processing fee</dt><dd>{formatUsdBalance(depositQuote.feeCents / 100)}</dd>
+                  <dt className="font-semibold">Total payment</dt><dd className="font-semibold">{formatUsdBalance(depositQuote.totalCents / 100)}</dd>
+                  <dt>Amount credited to USD wallet</dt><dd className="text-emerald-300">{formatUsdBalance(depositQuote.principalCents / 100)}</dd>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={depositBusy} onClick={() => void confirmDeposit()}>Continue to Square</Button>
+                  <Button disabled={depositBusy} variant="secondary" onClick={() => setDepositQuote(null)}>Cancel</Button>
+                </div>
+              </div>
+            )}
             {usdBalanceError && <p className="mt-3 text-sm text-red-300">{usdBalanceError}</p>}
             <p className="mt-3 text-xs text-white/50">Payments redirect to a secure hosted checkout.</p>
           </div>
@@ -541,10 +571,9 @@ const Account: React.FC = () => {
             <div className="min-w-0 space-y-3">
               <section aria-labelledby="withdrawal-processing-heading" className="rounded-2xl border border-amber-300/25 bg-black/40 p-4">
                 <h3 id="withdrawal-processing-heading" className="text-sm font-semibold text-amber-100">Withdrawal processing</h3>
-                <p className="mt-2 text-sm font-medium text-emerald-300">Withdrawal requests are processed within one hour.</p>
+                <p className="mt-2 text-sm font-medium text-emerald-300">Withdrawals are processed within 1 hour. Requested funds are reserved immediately and payments are manually processed by the ReemTeam team.</p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-white/75 marker:text-amber-300">
-                  <li>Payments are manually reviewed and processed.</li>
-                  <li>Requested USD funds are reserved immediately.</li>
+                  <li>ReemTeam withdrawal fee: $0.</li>
                   <li>Supported methods: Cash App, Apple Pay and PayPal.</li>
                   <li>RTC cannot be withdrawn.</li>
                 </ul>

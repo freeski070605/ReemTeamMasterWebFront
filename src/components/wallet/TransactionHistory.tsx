@@ -128,6 +128,13 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                     </td>
                     <td className={`px-4 py-3 whitespace-nowrap text-sm text-right ${tx.amount > 0 ? "text-emerald-300" : "text-rose-300"}`}>
                       {formatAmount(tx.amount, tx.currency)}
+                      {tx.type === 'Deposit' && tx.currency === 'USD' && tx.details?.totalCents !== undefined && tx.details.feeCents !== undefined && (
+                        <small className="block text-white/65">
+                          Wallet credit<br />
+                          Fee ${(tx.details.feeCents / 100).toFixed(2)}<br />
+                          Charged ${(tx.details.totalCents / 100).toFixed(2)}
+                        </small>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-center">
                       <span

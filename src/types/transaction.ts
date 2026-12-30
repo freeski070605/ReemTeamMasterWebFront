@@ -10,6 +10,9 @@ export interface Transaction {
     matchId?: string;
     withdrawalRequestId?: string;
     paymentId?: string;
+    principalCents?: number;
+    feeCents?: number;
+    totalCents?: number;
     bundleId?: string;
     contestId?: string;
   };

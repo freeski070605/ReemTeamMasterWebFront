@@ -50,10 +50,21 @@ export const requestWithdrawal = async (params: {
   return data;
 };
 
-export async function createCheckout(amount: number): Promise<string> {
+export interface DepositQuote {
+  principalCents: number;
+  feeCents: number;
+  totalCents: number;
+}
+
+export async function getDepositQuote(amount: number): Promise<DepositQuote> {
+  const { data } = await client.post<DepositQuote>("/payment/deposit-quote", { amount });
+  return data;
+}
+
+export async function createCheckout(amount: number, quote?: DepositQuote): Promise<string> {
   const { data } = await client.post<{ checkoutUrl: string }>(
     "/payment/create-checkout",
-    { amount }
+    { amount, ...quote }
   );
   return data.checkoutUrl;
 }
