@@ -75,14 +75,8 @@
 }
 
 .rt-game-table[data-phone-landscape="true"] .inactive-seat {
-  opacity: .92;
-  filter: brightness(.96);
-}
-.rt-game-table[data-phone-landscape="true"] .inactive-seat.opacity-50 {
-  opacity: .75;
-}
-.rt-game-table[data-phone-landscape="true"] .rt-game-seat {
-  padding: 4px 6px;
+  opacity: 1;
+  filter: none;
 }
 .rt-game-table[data-phone-landscape="true"] .inactive-seat .rt-game-seat,
 .rt-game-table[data-phone-landscape="true"] .rt-game-seat.inactive-seat {
@@ -186,5 +180,263 @@
   .rt-game-table *, .rt-game-table *::before, .rt-game-table *::after {
     animation-duration: 0s !important;
     transition-duration: 0s !important;
+  }
+}
+
+/* Portrait gameplay keeps the hand, piles and actions outside the spread scroller. */
+.rt-game-table .rt-portrait[data-round-end="false"] {
+  gap: 6px;
+  padding: 6px;
+}
+.rt-game-table .rt-portrait[data-round-end="false"] > :not(.rt-portrait-spreads) {
+  flex-shrink: 0;
+}
+.rt-game-table .rt-portrait[data-round-end="false"] > header {
+  padding-bottom: 4px;
+}
+.rt-game-table .rt-portrait-seats {
+  gap: 4px;
+}
+.rt-game-table .rt-portrait-seats > div {
+  padding: 5px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.rt-game-table .rt-portrait-seats small {
+  display: inline;
+  margin-right: 4px;
+}
+.rt-game-table .rt-portrait-panel {
+  padding: 8px;
+}
+.rt-game-table .rt-portrait-panel h2 {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.rt-game-table .rt-portrait-turn h1 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.rt-game-table .rt-portrait-turn p {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.rt-game-table .rt-portrait-piles {
+  margin-top: 4px;
+  gap: 8px;
+}
+.rt-game-table .rt-portrait-piles > button {
+  min-width: 88px;
+  padding: 4px 8px;
+  gap: 3px;
+  font-size: 12px;
+}
+.rt-game-table .rt-portrait-piles > button > img,
+.rt-game-table .rt-portrait-piles > button > div,
+.rt-game-table .rt-portrait-piles .rt-empty-pile {
+  width: 36px;
+  height: 52px;
+}
+.rt-game-table .rt-portrait-hand {
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 7px 0 4px;
+}
+.rt-game-table .rt-portrait-hand > button {
+  flex: 0 1 52px;
+  min-width: 0;
+}
+.rt-game-table .rt-portrait-hand > button > div {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 52 / 75;
+}
+.rt-game-table .rt-portrait-spreads {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 64px;
+  max-height: 24vh;
+  overflow: hidden;
+}
+.rt-game-table .rt-portrait-spread-list {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.rt-game-table .rt-portrait-spread {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 3px;
+  margin: 0 0 3px;
+  font-size: 12px;
+  width: max-content;
+  min-width: 100%;
+}
+.rt-game-table .rt-portrait-spread > span {
+  width: 76px;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.rt-game-table .rt-portrait-spread > div {
+  flex-shrink: 0;
+  width: 26px;
+  height: 38px;
+}
+
+/* Landscape anchors are shared with the approved table layout. */
+.rt-game-table[data-phone-landscape="true"] .inactive-seat.opacity-50,
+.rt-game-table[data-phone-landscape="true"] .rt-bottom-seat {
+  opacity: 1;
+  filter: none;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat {
+  padding: 3px 4px;
+  line-height: 1.15;
+  border-radius: 12px;
+  opacity: 1;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat > .relative.flex {
+  gap: 4px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-avatar > div > div {
+  width: 30px;
+  height: 30px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat .min-w-0 > .inline-flex {
+  margin-bottom: 1px;
+  padding: 0 3px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat .rt-seat-presence > div {
+  padding: 0 2px;
+  letter-spacing: .02em;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-opponent-card {
+  width: 20px;
+  height: 30px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-opponent-seat .rt-game-seat {
+  width: fit-content;
+  max-width: 100%;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-result {
+  padding: 2px 3px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-result > div {
+  line-height: 1.15;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-card-layer {
+  pointer-events: none;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-card-layer .rt-game-pile {
+  pointer-events: auto;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-spread-zone > div {
+  gap: 3px;
+  min-height: 0;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-spread-zone > div > div {
+  min-height: 0;
+  padding: 2px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-action-dock > div {
+  padding: 3px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-action-dock > div > div {
+  gap: 3px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="false"] {
+  z-index: auto;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud-controls {
+  position: relative;
+  z-index: 5;
+  gap: 3px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud-controls > button {
+  height: 28px;
+  padding-inline: 6px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud {
+  padding: 3px 6px;
+  border-radius: 10px;
+  line-height: 1.15;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud .min-w-0 > div {
+  margin-top: 1px;
+  line-height: 1.15;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud-messages {
+  min-width: 0;
+  max-width: min(100%, 32vw);
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] {
+  height: calc(100% - 16px);
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] > div,
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] .rt-table-hud-stack {
+  max-height: 100%;
+  min-height: 0;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] .rt-table-hud-messages {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  min-height: 0;
+  touch-action: pan-y;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] .rt-table-hud-controls {
+  flex-shrink: 0;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-round-end="true"] .rt-table-hud-messages > div {
+  padding: 4px 6px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-winner-panel {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-winner-panel > div {
+  padding: 4px 5px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-winner-panel > div > div {
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.rt-game-table[data-phone-landscape="true"] .rt-bottom-seat .rt-game-seat {
+  z-index: 3;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-action-dock[data-ready="true"] {
+  position: relative;
+  z-index: 60;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-card-layer .hand {
+  pointer-events: none;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-hand-card {
+  pointer-events: auto;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-spread-zone .origin-bottom > div {
+  max-width: 9vh;
+  max-height: 13vh;
+}
+
+@media (max-height: 650px) and (orientation: portrait) {
+  .rt-game-table .rt-portrait[data-round-end="false"] {
+    gap: 4px;
+    padding: 4px;
+  }
+  .rt-game-table .rt-portrait[data-round-end="false"] .rt-portrait-panel {
+    padding: 5px;
+  }
+  .rt-game-table .rt-portrait-hand > button {
+    flex-basis: 44px;
   }
 }

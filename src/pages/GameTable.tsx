@@ -91,6 +91,8 @@ type WinnerPanelMeasurement = {
   enabled: boolean;
   winnerZones: SeatZone[];
   layoutByZone: Record<SeatZone, WinnerPanelLayout>;
+  phoneLandscape: boolean;
+  settlement: boolean;
 };
 
 const CARD_RANK_ORDER: Array<CardType["rank"]> = [
@@ -449,13 +451,23 @@ const GameTable: React.FC = () => {
       measurement.winnerZones.forEach((zone) => {
         const panelRect = toRelativeRect(seatPanelRefs.current[zone] ?? null);
         const layout = measurement.layoutByZone[zone];
+        const receiptRail = measurement.phoneLandscape && measurement.settlement
+          ? tableNode.querySelector(".rt-table-hud-messages")?.getBoundingClientRect()
+          : null;
+        const availableRight = receiptRail && receiptRail.width > 0
+          ? receiptRail.left - tableBounds.left
+          : tableBounds.width;
+        const winnerPanel = measurement.phoneLandscape
+          ? tableNode.querySelector<HTMLElement>(`[data-winner-zone="${zone}"]`)
+          : null;
+        const panelHeight = winnerPanel ? Math.max(layout.minHeight, winnerPanel.scrollHeight) : layout.minHeight;
         const maxLeft = Math.max(
           WINNER_PANEL_EDGE_PADDING_PX,
-          tableBounds.width - layout.width - WINNER_PANEL_EDGE_PADDING_PX
+          availableRight - layout.width - WINNER_PANEL_EDGE_PADDING_PX
         );
         const maxTop = Math.max(
           WINNER_PANEL_EDGE_PADDING_PX,
-          tableBounds.height - layout.minHeight - WINNER_PANEL_EDGE_PADDING_PX
+          tableBounds.height - panelHeight - WINNER_PANEL_EDGE_PADDING_PX
         );
         let left = WINNER_PANEL_EDGE_PADDING_PX;
         let top = WINNER_PANEL_EDGE_PADDING_PX;
@@ -2089,25 +2101,25 @@ const GameTable: React.FC = () => {
   };
   const winnerPanelLayouts: Record<SeatZone, WinnerPanelLayout> = {
     top: {
-      width: isPhoneLandscapeLayout ? 184 : 244,
+      width: isPhoneLandscapeLayout ? 148 : 244,
       minHeight: isPhoneLandscapeLayout ? 108 : 136,
       alignClass: "items-start text-left",
       cardsJustifyClass: "justify-start",
     },
     left: {
-      width: isPhoneLandscapeLayout ? 172 : 208,
+      width: isPhoneLandscapeLayout ? 142 : 208,
       minHeight: isPhoneLandscapeLayout ? 104 : 128,
       alignClass: "items-start text-left",
       cardsJustifyClass: "justify-start",
     },
     right: {
-      width: isPhoneLandscapeLayout ? 172 : 208,
+      width: isPhoneLandscapeLayout ? 142 : 208,
       minHeight: isPhoneLandscapeLayout ? 104 : 128,
       alignClass: "items-end text-right",
       cardsJustifyClass: "justify-end",
     },
     bottom: {
-      width: isPhoneLandscapeLayout ? 180 : 220,
+      width: isPhoneLandscapeLayout ? 148 : 220,
       minHeight: isPhoneLandscapeLayout ? 108 : 132,
       alignClass: "items-start text-left",
       cardsJustifyClass: "justify-start",
@@ -2225,7 +2237,7 @@ const GameTable: React.FC = () => {
           suit="Spades"
           rank="Ace"
           isHidden
-          className={`${cardClass} relative z-[1]`}
+          className={`rt-opponent-card ${cardClass} relative z-[1]`}
         />
         <div className="absolute -bottom-1 -right-1 rounded-full border border-white/14 bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white shadow-[0_8px_18px_rgba(0,0,0,0.4)] backdrop-blur-[2px]">
           {count}
@@ -2364,7 +2376,7 @@ const GameTable: React.FC = () => {
 
     return (
       <motion.div
-        className={`absolute pointer-events-none ${layout.positionClass}`}
+        className={`rt-opponent-seat absolute pointer-events-none ${layout.positionClass}`}
         style={{ zIndex: PANEL_LAYER_Z_INDEX }}
         initial={false}
         animate={
@@ -2415,7 +2427,7 @@ const GameTable: React.FC = () => {
                 ) : null}
                 <div
                   ref={(node) => setSeatAnchorRef(player.userId, node)}
-                  className="relative rounded-full"
+                  className="rt-seat-avatar relative rounded-full"
                 >
                   <PlayerAvatar player={{ name: player.username, avatarUrl: player.avatarUrl }} size="sm" />
                 </div>
@@ -2424,7 +2436,7 @@ const GameTable: React.FC = () => {
                   duration={turnDurationMs}
                   timeRemaining={isActive ? turnTimeRemainingMs : turnDurationMs}
                   isActive={isActive}
-                  size={isPhoneLandscapeLayout ? 42 : 52}
+                  size={isPhoneLandscapeLayout ? 30 : 52}
                   strokeWidth={isPhoneLandscapeLayout ? 2.5 : 3.2}
                   className=""
                 />
@@ -2517,21 +2529,21 @@ const GameTable: React.FC = () => {
     : isBottomSeatActive
       ? "border-amber-300/65 bg-[#161d13] shadow-[0_10px_26px_rgba(0,0,0,0.45),0_0_18px_rgba(251,191,36,0.16)]"
       : "border-[#ac945b]/30 bg-[#101813]/90";
-  const showBottomActionDock = showActionDock && isMyTurn;
+  const showBottomActionDock = showActionDock && isMyTurn && (!isPhoneLandscapeLayout || canDrop || canSpread || canHit);
   const showBottomReadyButton = isRoundEnd && isContinuousMode && !isSpectator && !isQueuedForNextRound && hasCurrentPlayer;
   const shouldShiftBottomReadyDockForWinner = showBottomReadyButton && shouldHeroBottomWinner;
   const bottomReadyDockWinnerOffsetPx = shouldShiftBottomReadyDockForWinner
     ? winnerPanelLayouts.bottom.width + PANEL_MARGIN_FROM_CARDS + (isPhoneLandscapeLayout ? 8 : 12)
     : 0;
-  const bottomSeatSideColumnClass = isPhoneLandscapeLayout ? "w-[148px]" : "w-[182px]";
+  const bottomSeatSideColumnClass = isPhoneLandscapeLayout ? "w-[104px]" : "w-[182px]";
   const phoneHandCardClass =
     visibleHand.length >= 6
-      ? "w-[3.2rem] h-[4.75rem]"
+      ? "w-[min(3.2rem,6.2vw)] h-auto aspect-[2/3]"
       : visibleHand.length >= 5
-        ? "w-[3.45rem] h-[5.1rem]"
+        ? "w-[min(3.45rem,6.8vw)] h-auto aspect-[2/3]"
         : visibleHand.length >= 4
-          ? "w-[3.65rem] h-[5.35rem]"
-          : "w-[3.9rem] h-[5.7rem]";
+          ? "w-[min(3.65rem,7.2vw)] h-auto aspect-[2/3]"
+          : "w-[min(3.9rem,7.8vw)] h-auto aspect-[2/3]";
   const desktopHandCardClass =
     visibleHand.length >= 6
       ? "h-[6.7rem] w-[4.55rem] sm:h-[7.1rem] sm:w-[4.8rem]"
@@ -2540,10 +2552,10 @@ const GameTable: React.FC = () => {
         : "h-[7.2rem] w-[4.95rem] sm:h-[7.65rem] sm:w-[5.25rem]";
   const handOverlapPx = isPhoneLandscapeLayout
     ? visibleHand.length >= 6
-      ? 18
+      ? 23
       : visibleHand.length >= 5
-        ? 16
-        : 13
+        ? 20
+        : 15
     : visibleHand.length >= 6
       ? 26
       : visibleHand.length >= 5
@@ -2553,7 +2565,7 @@ const GameTable: React.FC = () => {
   const handRotateStep = isPhoneLandscapeLayout ? 2 : 2.5;
   const handSelectedLiftPx = isPhoneLandscapeLayout ? 24 : 32;
   const handHoverLiftPx = isPhoneLandscapeLayout ? 16 : 22;
-  const handTouchPaddingX = isPhoneLandscapeLayout ? 8 : 12;
+  const handTouchPaddingX = isPhoneLandscapeLayout ? 3 : 12;
   const handTouchPaddingTop = isPhoneLandscapeLayout ? 8 : 12;
   const handTouchPaddingBottom = isPhoneLandscapeLayout ? 10 : 14;
   const showBottomHand = !isRoundEnd && visibleHand.length > 0;
@@ -2646,6 +2658,8 @@ const GameTable: React.FC = () => {
       .filter(([, player]) => !!player && !!roundResultByUserId.get(player.userId)?.isWinner)
       .map(([zone]) => zone),
     layoutByZone: winnerPanelLayouts,
+    phoneLandscape: isPhoneLandscapeLayout,
+    settlement: isRoundEndSettlementPhase,
   };
 
   const renderSpreadZone = (
@@ -2670,7 +2684,7 @@ const GameTable: React.FC = () => {
             : "grid grid-cols-2";
     return (
       <div
-        className={`absolute pointer-events-none ${layout.positionClass}`}
+        className={`rt-spread-zone absolute pointer-events-none ${layout.positionClass}`}
         style={{ zIndex: CARD_LAYER_Z_INDEX }}
       >
           <div
@@ -2783,11 +2797,13 @@ const GameTable: React.FC = () => {
 
     return (
       <motion.div
-        className="pointer-events-none absolute"
+        className="rt-winner-panel pointer-events-none absolute"
+        data-winner-zone={zone}
         style={{
           left: `${panelPosition.left}px`,
           top: `${panelPosition.top}px`,
           width: `${layout.width}px`,
+          maxHeight: isPhoneLandscapeLayout ? `calc(100% - ${panelPosition.top}px - 8px)` : undefined,
           zIndex: PANEL_LAYER_Z_INDEX,
         }}
         initial={{ opacity: 0, y: zone === "bottom" ? 10 : -10 }}
@@ -2796,7 +2812,7 @@ const GameTable: React.FC = () => {
       >
         <div
           className="rounded-[18px] border border-emerald-200/36 bg-[linear-gradient(145deg,rgba(15,61,44,0.88),rgba(8,15,16,0.78))] px-2.5 py-2 text-white shadow-[0_18px_34px_rgba(16,185,129,0.18)] backdrop-blur-[10px]"
-          style={{ minHeight: `${layout.minHeight}px` }}
+          style={{ minHeight: isPhoneLandscapeLayout ? undefined : `${layout.minHeight}px` }}
         >
           <div className={`flex flex-wrap items-center gap-1.5 ${justifyClass}`}>
             <div className="inline-flex rounded-full border border-white/14 bg-white/8 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.24em] text-white/80">
@@ -2839,7 +2855,7 @@ const GameTable: React.FC = () => {
                       <CardComponent
                         suit={card.suit}
                         rank={card.rank}
-                        className={isPhoneLandscapeLayout ? "h-[2.4rem] w-[1.7rem]" : "h-[3.4rem] w-[2.38rem]"}
+                        className={isPhoneLandscapeLayout ? "h-[2rem] w-[1.4rem]" : "h-[3.4rem] w-[2.38rem]"}
                       />
                     </motion.div>
                   ))}
@@ -2882,7 +2898,7 @@ const GameTable: React.FC = () => {
         }}
       >
         {isMobilePortrait ? (
-          <main className="rt-portrait">
+          <main className="rt-portrait" data-round-end={isRoundEnd}>
             <header className="flex items-center justify-between gap-2">
               <img src={logoSrc} alt="ReemTeam" width={44} height={44} />
               <strong>{formatSeatBalance(gameState.pot)} pot</strong>
@@ -2912,7 +2928,7 @@ const GameTable: React.FC = () => {
               </div>}
               {showBottomReadyButton && <Button onClick={handlePutIn} disabled={isReadyForNextRound}>{isReadyForNextRound ? 'Locked in' : 'Play next hand'}</Button>}
             </section> : <>
-              <section className="rt-portrait-panel">
+              <section className="rt-portrait-panel rt-portrait-turn">
                 <div className="flex items-center justify-between gap-2">
                   <h1 className="rt-page-title text-2xl" role="status">{isMyTurn ? "Your turn" : `${activeTurnPlayerName}'s turn`}</h1>
                   <div className="relative h-12 w-12"><TurnTimer key={turnTimerCycleKey} duration={turnDurationMs}
@@ -2929,12 +2945,14 @@ const GameTable: React.FC = () => {
                   </button>
                 </div>
               </section>
-              {gameState.players.some(player => player.spreads.length > 0) && <section className="rt-portrait-panel">
+              {gameState.players.some(player => player.spreads.length > 0) && <section className="rt-portrait-panel rt-portrait-spreads">
                 <h2>Spreads</h2>
-                {gameState.players.map(player => player.spreads.map((spread, index) => <button className="rt-portrait-spread" key={player.userId + index}
-                  disabled={!isHitMode} onClick={() => executeHit(player.userId, index)}>
-                  <span>{player.username}</span>{sortSpreadCards(spread).map(card => <CardComponent key={getCardId(card)} {...card} className="h-12 w-8" />)}
-                </button>))}
+                <div className="rt-portrait-spread-list">
+                  {gameState.players.map(player => player.spreads.map((spread, index) => <button className="rt-portrait-spread" key={player.userId + index}
+                    disabled={!isHitMode} onClick={() => executeHit(player.userId, index)}>
+                    <span>{player.username}</span>{sortSpreadCards(spread).map(card => <CardComponent key={getCardId(card)} {...card} className="h-12 w-8" />)}
+                  </button>))}
+                </div>
               </section>}
               {!isSpectator && !isQueuedForNextRound && <section className="rt-portrait-panel">
                 <h2 className="flex items-center justify-between gap-2">Your hand <span className="text-xs font-medium text-amber-100">{selectedCards.length} selected</span></h2>
@@ -2982,7 +3000,7 @@ const GameTable: React.FC = () => {
                 }`}
               />
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_68%,rgba(0,0,0,0.12)_100%)]" />
-              <div className={`rt-table-hud absolute z-50 ${globalHudBandClass}`} data-settlement={isRoundEndSettlementPhase}>
+              <div className={`rt-table-hud absolute z-50 ${globalHudBandClass}`} data-round-end={isRoundEnd} data-settlement={isRoundEndSettlementPhase}>
                 <div className="mx-auto flex max-w-[1180px] items-start justify-between gap-3">
                   <div
                     className={`flex min-w-0 items-center rounded-full border border-white/10 bg-black/26 text-white shadow-[0_14px_28px_rgba(0,0,0,0.24)] backdrop-blur-[8px] ${
@@ -3011,7 +3029,7 @@ const GameTable: React.FC = () => {
                   </div>
 
                   <div className={`rt-table-hud-stack ml-auto flex flex-col items-end gap-2 ${systemHudStackWidthClass}`}>
-                    <div className={`flex ${isPhoneLandscapeLayout ? "flex-wrap justify-end gap-1.5" : "items-center justify-end gap-2"} w-full`}>
+                    <div className={`rt-table-hud-controls flex ${isPhoneLandscapeLayout ? "flex-wrap justify-end gap-1.5" : "items-center justify-end gap-2"} w-full`}>
                       <div
                         className={`flex items-center rounded-full border border-white/10 bg-black/24 text-white shadow-[0_12px_26px_rgba(0,0,0,0.2)] ${
                           isPhoneLandscapeLayout ? "gap-1 px-2 py-1 text-[10px]" : "gap-2 px-3 py-1.5 text-[10px]"
@@ -3254,11 +3272,11 @@ const GameTable: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute inset-0" style={{ zIndex: PANEL_LAYER_Z_INDEX }}>
+              <div className="pointer-events-none absolute inset-0" style={{ zIndex: isPhoneLandscapeLayout ? undefined : PANEL_LAYER_Z_INDEX }}>
                 {renderSeatInfo(topPlayer, "top", playerHudLayouts.top)}
                 {renderSeatInfo(leftPlayer, "left", playerHudLayouts.left)}
                 {renderSeatInfo(rightPlayer, "right", playerHudLayouts.right)}
-                <div className={`absolute flex items-end ${bottomSeatHudAnchorClass} ${shouldDimBottomForWinnerFocus ? "opacity-50 saturate-75" : ""}`}>
+                <div className={`rt-bottom-seat absolute flex items-end ${bottomSeatHudAnchorClass} ${shouldDimBottomForWinnerFocus ? "opacity-50 saturate-75" : ""}`}>
                   <div className={`${bottomSeatSideColumnClass} flex-shrink-0`}>
                     <div
                       ref={(node) => setSeatPanelRef("bottom", node)}
@@ -3292,7 +3310,7 @@ const GameTable: React.FC = () => {
                           ) : null}
                           <div
                             ref={(node) => setSeatAnchorRef(displayedBottomPlayer?.userId ?? user._id, node)}
-                            className="relative rounded-full"
+                            className="rt-seat-avatar relative rounded-full"
                           >
                             <PlayerAvatar player={{ name: bottomSeatName, avatarUrl: bottomSeatAvatarUrl }} size="sm" />
                           </div>
@@ -3301,7 +3319,7 @@ const GameTable: React.FC = () => {
                             duration={turnDurationMs}
                             timeRemaining={isBottomSeatActive ? turnTimeRemainingMs : turnDurationMs}
                             isActive={isBottomSeatActive}
-                            size={isPhoneLandscapeLayout ? 44 : 58}
+                            size={isPhoneLandscapeLayout ? 30 : 58}
                             strokeWidth={isPhoneLandscapeLayout ? 2.7 : 3.6}
                             className=""
                           />
@@ -3347,8 +3365,9 @@ const GameTable: React.FC = () => {
 
                   {showBottomActionDock || showBottomReadyButton ? (
                     <div
-                      className={`pointer-events-auto flex flex-col ${
-                        isPhoneLandscapeLayout ? "w-[142px] gap-1.5 pb-1" : "w-[168px] gap-1.5 pb-1"
+                      data-ready={showBottomReadyButton}
+                      className={`rt-action-dock pointer-events-auto flex flex-col ${
+                        isPhoneLandscapeLayout ? "w-[76px] gap-1 pb-1" : "w-[168px] gap-1.5 pb-1"
                       }`}
                       style={
                         bottomReadyDockWinnerOffsetPx > 0
@@ -3399,7 +3418,7 @@ const GameTable: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute inset-0" style={{ zIndex: PANEL_LAYER_Z_INDEX }}>
+              <div className="pointer-events-none absolute inset-0" style={{ zIndex: isPhoneLandscapeLayout ? 5 : PANEL_LAYER_Z_INDEX }}>
                 {renderSeatContext(topPlayer, "top")}
                 {renderSeatContext(leftPlayer, "left")}
                 {renderSeatContext(rightPlayer, "right")}
@@ -3415,7 +3434,7 @@ const GameTable: React.FC = () => {
                 />}
               </div>
 
-              <div className="absolute inset-0" style={{ zIndex: CARD_LAYER_Z_INDEX }}>
+              <div className="rt-card-layer absolute inset-0" style={{ zIndex: isPhoneLandscapeLayout ? 4 : CARD_LAYER_Z_INDEX }}>
                 {renderSpreadZone(topPlayer, "top", spreadZoneLayouts.top)}
                 {renderSpreadZone(leftPlayer, "left", spreadZoneLayouts.left)}
                 {renderSpreadZone(rightPlayer, "right", spreadZoneLayouts.right)}
