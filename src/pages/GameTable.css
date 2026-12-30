@@ -73,6 +73,115 @@
   .rt-game-table .rt-game-name { font-size: 10px; }
   .rt-game-table .rt-game-pile { padding: 3px 5px; }
 }
+
+.rt-game-table[data-phone-landscape="true"] .inactive-seat {
+  opacity: .92;
+  filter: brightness(.96);
+}
+.rt-game-table[data-phone-landscape="true"] .inactive-seat.opacity-50 {
+  opacity: .75;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat {
+  padding: 4px 6px;
+}
+.rt-game-table[data-phone-landscape="true"] .inactive-seat .rt-game-seat,
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat.inactive-seat {
+  box-shadow: inset 0 1px 0 #ffffff12, 0 4px 10px #0007;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-game-seat .rt-seat-presence {
+  margin-top: 2px;
+  gap: 2px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-presence > div {
+  padding: 0 4px;
+  letter-spacing: .08em;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-result {
+  margin-top: 3px;
+  padding: 3px 5px;
+  overflow-wrap: anywhere;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-seat-result > div {
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud {
+  pointer-events: none;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud button:enabled {
+  pointer-events: auto;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] {
+  padding: 4px 7px;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px #0005;
+  backdrop-filter: none;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] > div.relative {
+  gap: 5px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] .min-w-0 > div {
+  margin-top: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] .min-w-0 > div:first-child {
+  display: inline;
+  margin-right: 5px;
+  letter-spacing: .1em;
+  color: #e1e7dc;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] .min-w-0 > div:nth-child(2) {
+  display: inline;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-routine-hud[data-ambient="true"] .min-w-0 > div:nth-child(3) {
+  color: #e1e7dc;
+}
+
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-settlement="true"] {
+  height: calc(100% - 16px);
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-settlement="true"] > div {
+  height: 100%;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-settlement="true"] .rt-table-hud-stack {
+  max-height: 100%;
+  min-height: 0;
+  gap: 4px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud[data-settlement="true"] .rt-table-hud-messages {
+  min-height: 0;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  padding-bottom: 2px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-table-hud-messages > div {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-round-countdown {
+  padding: 5px 8px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-round-countdown .mt-3 {
+  margin-top: 4px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-round-receipt article {
+  padding: 7px 8px;
+  border-radius: 14px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-round-receipt article > .grid {
+  margin-top: 6px;
+  gap: 3px;
+}
+.rt-game-table[data-phone-landscape="true"] .rt-round-receipt button {
+  min-width: 0;
+  padding-inline: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rt-game-table *, .rt-game-table *::before, .rt-game-table *::after {
     animation-duration: 0s !important;

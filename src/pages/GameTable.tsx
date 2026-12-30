@@ -2252,7 +2252,7 @@ const GameTable: React.FC = () => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className={`mt-2 rounded-[14px] border px-2.5 py-2 backdrop-blur-[6px] ${glowClass}`}
+        className={`rt-seat-result mt-2 rounded-[14px] border px-2.5 py-2 backdrop-blur-[6px] ${glowClass}`}
       >
         <div className={`flex flex-wrap items-center gap-1.5 ${align === "right" ? "justify-end" : "justify-start"}`}>
           <div className={`inline-flex rounded-full border px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.22em] ${badgeClass}`}>
@@ -2316,7 +2316,7 @@ const GameTable: React.FC = () => {
     }
 
     return (
-      <div className={`mt-1.5 flex flex-wrap gap-1 ${align === "right" ? "justify-end" : "justify-start"}`}>
+      <div className={`rt-seat-presence mt-1.5 flex flex-wrap gap-1 ${align === "right" ? "justify-end" : "justify-start"}`}>
         {badges.map((badge) => (
           <div
             key={`${badge.tone}-${badge.label}`}
@@ -2855,7 +2855,7 @@ const GameTable: React.FC = () => {
   return (
     <>
     <MotionConfig reducedMotion="user">
-    <div className="rt-game-table relative overflow-hidden" style={{ height: "var(--app-height)" }}>
+    <div className="rt-game-table relative overflow-hidden" data-phone-landscape={isPhoneLandscapeLayout} style={{ height: "var(--app-height)" }}>
       <div className="absolute inset-0 z-0" aria-hidden>
         <div
           className={`absolute inset-0 transition-[filter,transform] duration-300 ${
@@ -2982,7 +2982,7 @@ const GameTable: React.FC = () => {
                 }`}
               />
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_68%,rgba(0,0,0,0.12)_100%)]" />
-              <div className={`absolute z-50 ${globalHudBandClass}`}>
+              <div className={`rt-table-hud absolute z-50 ${globalHudBandClass}`} data-settlement={isRoundEndSettlementPhase}>
                 <div className="mx-auto flex max-w-[1180px] items-start justify-between gap-3">
                   <div
                     className={`flex min-w-0 items-center rounded-full border border-white/10 bg-black/26 text-white shadow-[0_14px_28px_rgba(0,0,0,0.24)] backdrop-blur-[8px] ${
@@ -3010,7 +3010,7 @@ const GameTable: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className={`ml-auto flex flex-col items-end gap-2 ${systemHudStackWidthClass}`}>
+                  <div className={`rt-table-hud-stack ml-auto flex flex-col items-end gap-2 ${systemHudStackWidthClass}`}>
                     <div className={`flex ${isPhoneLandscapeLayout ? "flex-wrap justify-end gap-1.5" : "items-center justify-end gap-2"} w-full`}>
                       <div
                         className={`flex items-center rounded-full border border-white/10 bg-black/24 text-white shadow-[0_12px_26px_rgba(0,0,0,0.2)] ${
@@ -3060,7 +3060,7 @@ const GameTable: React.FC = () => {
                       </Button>
                     </div>
 
-                    <div className={`flex flex-col items-end gap-2 ${systemHudMessageWidthClass}`}>
+                    <div className={`rt-table-hud-messages flex flex-col items-end gap-2 ${systemHudMessageWidthClass}`}>
                       <AnimatePresence initial={false}>
                         {routineHudMessage ? (
                           <motion.div
@@ -3069,7 +3069,8 @@ const GameTable: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -6, scale: 0.98 }}
                             transition={{ duration: 0.24, ease: "easeOut" }}
-                            className={`pointer-events-none relative w-full overflow-hidden rounded-[20px] border px-3 py-2 text-white backdrop-blur-[10px] ${routineHudToneClass}`}
+                            className={`rt-routine-hud pointer-events-none relative w-full overflow-hidden rounded-[20px] border px-3 py-2 text-white backdrop-blur-[10px] ${routineHudToneClass}`}
+                            data-ambient={routineHudMessage.eyebrow === "Table Hype" || routineHudMessage.eyebrow === "Table Pulse"}
                           >
                             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),transparent_45%)]" aria-hidden />
                             <div className="relative flex items-start gap-2.5">
@@ -3119,7 +3120,7 @@ const GameTable: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -6, scale: 0.98 }}
                             transition={{ duration: 0.24, ease: "easeOut" }}
-                            className={`pointer-events-none w-full rounded-[22px] border px-4 py-3 text-white backdrop-blur-[8px] ${countdownStripClass}`}
+                            className={`rt-round-countdown pointer-events-none w-full rounded-[22px] border px-4 py-3 text-white backdrop-blur-[8px] ${countdownStripClass}`}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
@@ -3177,7 +3178,7 @@ const GameTable: React.FC = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -6, scale: 0.98 }}
                             transition={{ duration: 0.24, ease: "easeOut" }}
-                            className="w-full"
+                            className="rt-round-receipt w-full"
                           >
                             <RoundReceipt
                               receipt={roundReceipt}
