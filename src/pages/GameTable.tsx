@@ -1031,11 +1031,14 @@ const GameTable: React.FC = () => {
       return;
     }
 
-    const hypeMessage = getTableHypeMessage(lastActionForMoment, {
-      players: playersForMoment,
-      roundEndedBy: gameState?.roundEndedBy ?? null,
-      caughtDroppingPlayerId: caughtDroppingPlayerIdForMoment,
-    });
+    const hypeMessage =
+      latestTableMoment.tone === "error" || latestTableMoment.eyebrow === "Opening Hand" || lastActionForMoment.type === "declare41"
+        ? null
+        : getTableHypeMessage(lastActionForMoment, {
+            players: playersForMoment,
+            roundEndedBy: gameState?.roundEndedBy ?? null,
+            caughtDroppingPlayerId: caughtDroppingPlayerIdForMoment,
+          });
 
     setTableMoment({
       ...latestTableMoment,
@@ -1975,7 +1978,12 @@ const GameTable: React.FC = () => {
 
     if (isRoundEnd) return null;
 
-    if (tableMoment && !(isMyTurn && (guidanceBannerText || shouldShowGuidanceHelper))) {
+    if (
+      tableMoment &&
+      tableMoment.eyebrow !== "Table Pulse" &&
+      tableMoment.eyebrow !== "Table Hype" &&
+      (tableMoment.tone === "error" || !(isMyTurn && (guidanceBannerText || shouldShowGuidanceHelper)))
+    ) {
       return tableMoment;
     }
 
@@ -1983,7 +1991,7 @@ const GameTable: React.FC = () => {
       return {
         eyebrow: ambientCenterStatusText && !guidanceBannerText ? "Table Status" : isMyTurn ? "Your Turn" : "Table Status",
         title: guidanceBannerText ?? ambientCenterStatusText ?? "Table Status",
-        detail: shouldShowGuidanceHelper ? guidanceHelperText : ambientCenterStatusText && guidanceBannerText ? ambientCenterStatusText : null,
+        detail: guidanceHelperText ?? (ambientCenterStatusText && guidanceBannerText ? ambientCenterStatusText : null),
         tone: isHitMode ? "action" : isMyTurn ? "info" : "neutral",
       };
     }
@@ -3082,11 +3090,8 @@ const GameTable: React.FC = () => {
                       <AnimatePresence initial={false}>
                         {routineHudMessage ? (
                           <motion.div
-                            key={`${routineHudMessage.eyebrow}-${routineHudMessage.title}-${routineHudMessage.detail ?? ""}`}
-                            initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                            transition={{ duration: 0.24, ease: "easeOut" }}
+                            key="routine-hud"
+                            initial={false}
                             className={`rt-routine-hud pointer-events-none relative w-full overflow-hidden rounded-[20px] border px-3 py-2 text-white backdrop-blur-[10px] ${routineHudToneClass}`}
                             data-ambient={routineHudMessage.eyebrow === "Table Hype" || routineHudMessage.eyebrow === "Table Pulse"}
                           >

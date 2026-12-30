@@ -54,6 +54,10 @@
   background: #080e0c;
   font-weight: 600;
 }
+.rt-game-table .rt-portrait-piles > button > div > img {
+  width: 100%;
+  height: 100%;
+}
 .rt-game-table .rt-portrait-piles > button:enabled { border-color: #e8c56d; }
 .rt-game-table .rt-portrait-piles > button:disabled { color: #e0ded6; }
 .rt-game-table .rt-portrait-hand { gap: .55rem; animation: none; }
