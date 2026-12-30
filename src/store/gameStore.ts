@@ -135,7 +135,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       fallbackPending = automaticJoin;
       automaticAdmissionFailed = false;
       automaticJoin = false;
-      set({ isConnected: true, error: null });
+      // Rejoin may return a waiting room without a game snapshot. Discard the previous connection's view.
+      set({ isConnected: true, error: null, gameState: null, tableInfo: null, lastRoundResult: null });
       if (DEBUG_GAME_SOCKET) console.log(`Emitting joinTable for ${username} (${userId}) in table ${activeTableId}`);
       socket.emit('joinTable', { tableId: activeTableId, userId, username, avatarUrl, contestId, inviteCode, spectator,
         ...(fallbackPending ? { quickJoin: true } : {}) });

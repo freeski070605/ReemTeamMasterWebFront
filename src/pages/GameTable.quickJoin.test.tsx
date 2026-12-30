@@ -191,6 +191,23 @@ test('an initial game snapshot can confirm a live fallback and subsequent revisi
   expect(useGameStore.getState().gameState?.revision).toBe(2);
 });
 
+test('a reconnect to a waiting crib cannot retain the previous active hand', () => {
+  useGameStore.getState().connect(preferredId, userId, user.username);
+  const socket = sockets[sockets.length - 1];
+  socket.open();
+  const state = { tableId: preferredId, revision: 10, status: 'in-progress', players: [{ userId, isAI: false, hand: [] }] };
+  socket.receive('initialGameState', state);
+  socket.connected = false;
+  socket.receive('disconnect', 'transport close');
+  socket.open();
+  socket.receive('tableUpdate', { table: crib(preferredId) });
+  expect(useGameStore.getState().gameState).toBeNull();
+  expect(useGameStore.getState().tableInfo?._id).toBe(preferredId);
+  socket.receive('initialGameState', { ...state, revision: 11 });
+  socket.receive('gameStateUpdate', state);
+  expect(useGameStore.getState().gameState?.revision).toBe(11);
+});
+
 test('the Quick Play routing page passes automatic intent after a successful recommendation', async () => {
   render(<React.StrictMode><MemoryRouter initialEntries={['/quick-play']}><LocationProbe />
     <Routes><Route path="/quick-play" element={<QuickPlay />} /><Route path="/game/:tableId" element={<div>Game</div>} /></Routes>
