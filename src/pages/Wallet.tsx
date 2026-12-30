@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { createCheckout } from "../api/wallet";
+import { createCheckout, MIN_USD_DEPOSIT, QUICK_DEPOSIT_AMOUNTS } from "../api/wallet";
 import BalanceDisplay from "../components/wallet/BalanceDisplay";
 import PayoutForm from "../components/wallet/PayoutForm";
 import TransactionHistory from "../components/wallet/TransactionHistory";
@@ -56,8 +56,9 @@ const Wallet: React.FC = () => {
           <BalanceDisplay refreshKey={refreshKey} />
           <div className="bg-black/60 p-6 rounded-2xl shadow-lg border border-white/10 backdrop-blur">
              <h2 className="text-2xl font-semibold text-white mb-4">Deposit Funds</h2>
+             <p className="mb-4 text-sm text-white/65">Minimum deposit is ${MIN_USD_DEPOSIT} before processing fees. This aligns with admission to the lowest $5 private USD Crib.</p>
              <div className="grid grid-cols-2 gap-4">
-               {[25, 50, 100, 250].map((amount) => (
+               {QUICK_DEPOSIT_AMOUNTS.map((amount) => (
                 <Button 
                   key={amount} 
                   variant="secondary" 

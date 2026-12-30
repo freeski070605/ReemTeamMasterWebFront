@@ -50,6 +50,15 @@ export const requestWithdrawal = async (params: {
   return data;
 };
 
+export const MIN_USD_DEPOSIT = 20;
+export const QUICK_DEPOSIT_AMOUNTS = [20, 50, 100, 200, 400];
+export const INVALID_USD_DEPOSIT_MESSAGE = `Enter a USD deposit of at least $${MIN_USD_DEPOSIT} in dollars and cents.`;
+
+export function isValidUsdDeposit(amount: number): boolean {
+  const cents = Math.round(amount * 100);
+  return Number.isSafeInteger(cents) && cents >= MIN_USD_DEPOSIT * 100 && cents / 100 === amount;
+}
+
 export interface DepositQuote {
   principalCents: number;
   feeCents: number;
@@ -57,11 +66,13 @@ export interface DepositQuote {
 }
 
 export async function getDepositQuote(amount: number): Promise<DepositQuote> {
+  if (!isValidUsdDeposit(amount)) throw new Error(INVALID_USD_DEPOSIT_MESSAGE);
   const { data } = await client.post<DepositQuote>("/payment/deposit-quote", { amount });
   return data;
 }
 
 export async function createCheckout(amount: number, quote?: DepositQuote): Promise<string> {
+  if (!isValidUsdDeposit(amount)) throw new Error(INVALID_USD_DEPOSIT_MESSAGE);
   const { data } = await client.post<{ checkoutUrl: string }>(
     "/payment/create-checkout",
     { amount, ...quote }

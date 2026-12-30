@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../store/authStore';
-import { AccountStats, createCheckout, DepositQuote, getAccountStats, getDepositQuote } from '../api/wallet';
+import { AccountStats, createCheckout, DepositQuote, getAccountStats, getDepositQuote, INVALID_USD_DEPOSIT_MESSAGE, isValidUsdDeposit, MIN_USD_DEPOSIT, QUICK_DEPOSIT_AMOUNTS } from '../api/wallet';
 import { createRtcCheckout, getRtcBundles, RtcPurchaseBundle, requestRtcRefill } from '../api/rtc';
 import { cancelVipSubscription, createVipCheckout } from '../api/vip';
 import { PlayerRecord } from '../components/cribs/PlayerRecord';
@@ -16,8 +16,6 @@ import { DEFAULT_AVATAR_PATHS } from '../constants/avatars';
 import { resolveAvatarUrl } from '../utils/avatar';
 import { useWalletBalance } from '../hooks/useWalletBalance';
 import { formatRTCCompactAmount } from '../utils/rtcCurrency';
-
-const QUICK_DEPOSIT_AMOUNTS = [25, 50, 100, 250];
 
 const formatUsdBalance = (amount: number | null): string => {
   return new Intl.NumberFormat('en-US', {
@@ -52,6 +50,7 @@ const Account: React.FC = () => {
   const [depositBusy, setDepositBusy] = useState(false);
   const [customDeposit, setCustomDeposit] = useState('');
   const [depositQuote, setDepositQuote] = useState<DepositQuote | null>(null);
+  const customDepositValid = isValidUsdDeposit(Number(customDeposit));
   const [rtcBundles, setRtcBundles] = useState<RtcPurchaseBundle[]>([]);
   const [rtcBundlesLoading, setRtcBundlesLoading] = useState(true);
   const [rtcBundlesError, setRtcBundlesError] = useState<string | null>(null);
@@ -123,8 +122,8 @@ const Account: React.FC = () => {
   };
 
   const handleDeposit = async (amount: number) => {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Enter a valid deposit amount.');
+    if (!isValidUsdDeposit(amount)) {
+      toast.error(INVALID_USD_DEPOSIT_MESSAGE);
       return;
     }
 
@@ -436,7 +435,11 @@ const Account: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <p className="mt-3 text-sm text-white/65">
+              Minimum deposit is ${MIN_USD_DEPOSIT} before processing fees. This aligns with admission to the lowest $5 private USD Crib.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
               {QUICK_DEPOSIT_AMOUNTS.map((amount) => (
                 <Button
                   key={amount}
@@ -454,16 +457,17 @@ const Account: React.FC = () => {
               <Input
                 label="Custom Amount"
                 type="number"
-                min={1}
+                min={MIN_USD_DEPOSIT}
                 step="0.01"
                 placeholder="e.g. 75"
                 value={customDeposit}
                 onChange={(event) => { setCustomDeposit(event.target.value); setDepositQuote(null); }}
                 disabled={depositBusy}
+                error={customDeposit.trim() && !customDepositValid ? INVALID_USD_DEPOSIT_MESSAGE : undefined}
               />
               <Button
                 className="sm:mt-[1.55rem]"
-                disabled={depositBusy || !customDeposit.trim()}
+                disabled={depositBusy || !customDepositValid}
                 onClick={handleCustomDeposit}
               >
                 Review Deposit
