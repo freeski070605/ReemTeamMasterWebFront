@@ -538,7 +538,19 @@ const Account: React.FC = () => {
 
           </div>
           <div className="min-w-0 space-y-6">
-            <PayoutForm />
+            <div className="min-w-0 space-y-3">
+              <section aria-labelledby="withdrawal-processing-heading" className="rounded-2xl border border-amber-300/25 bg-black/40 p-4">
+                <h3 id="withdrawal-processing-heading" className="text-sm font-semibold text-amber-100">Withdrawal processing</h3>
+                <p className="mt-2 text-sm font-medium text-emerald-300">Withdrawal requests are processed within one hour.</p>
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-white/75 marker:text-amber-300">
+                  <li>Payments are manually reviewed and processed.</li>
+                  <li>Requested USD funds are reserved immediately.</li>
+                  <li>Supported methods: Cash App, Apple Pay and PayPal.</li>
+                  <li>RTC cannot be withdrawn.</li>
+                </ul>
+              </section>
+              <PayoutForm />
+            </div>
             <div className="account-reveal rt-panel-strong min-w-0 rounded-2xl p-4 sm:p-6">
               <section id="activity"><TransactionHistory embedded pageSize={10} /></section>
             </div>
