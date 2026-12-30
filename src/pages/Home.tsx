@@ -133,6 +133,39 @@ const Home: React.FC = () => {
         </section>
       )}
 
+      <section aria-labelledby="experiences-title">
+        <div className="rt-home-section-heading">
+          <h2 id="experiences-title" className="rt-page-title">Choose your game</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <article className="rt-home-panel flex flex-col gap-3">
+            <DoorOpen aria-hidden="true" size={26} className="text-amber-200" />
+            <h3 className="rt-page-title text-xl">The Cribs</h3>
+            <p className="flex-1 text-sm text-white/70">Play hands using Reem Team Cash (RTC), our virtual gameplay currency.</p>
+            <Link className="rt-home-link" to="/tables">Browse Cribs <ArrowRight aria-hidden="true" size={17} /></Link>
+          </article>
+          <article className="rt-home-panel flex flex-col gap-3">
+            <Trophy aria-hidden="true" size={26} className="text-amber-200" />
+            <h3 className="rt-page-title text-xl">Cash Crown</h3>
+            <p className="flex-1 text-sm text-white/70">Compete against human players for USD prizes with a cash buy-in or eligible Satellite ticket.</p>
+            <Link className="rt-home-link" to="/contests">View competitions <ArrowRight aria-hidden="true" size={17} /></Link>
+          </article>
+          <article className="rt-home-panel flex flex-col gap-3">
+            <Crown aria-hidden="true" size={26} className="text-amber-200" />
+            <h3 className="rt-page-title text-xl">VIP</h3>
+            <p className="flex-1 text-sm text-white/70">Become a member to host private RTC or USD Cribs with invite-only, human-only seats.</p>
+            <Link className="rt-home-link" to="/account#vip">Explore VIP <ArrowRight aria-hidden="true" size={17} /></Link>
+          </article>
+        </div>
+        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+          <h3 className="mb-2 font-semibold text-white">RTC &amp; USD</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <p><strong className="text-amber-200">RTC</strong> is virtual currency for Cribs and RTC tournaments. It cannot be withdrawn or converted directly to USD.</p>
+            <p><strong className="text-amber-200">USD</strong> is real money used in Cash Crown and private USD tables. Cash prizes are credited to your USD wallet.</p>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="competition-title">
         <div className="rt-home-section-heading">
           <h2 id="competition-title" className="rt-page-title">Tournaments &amp; Events</h2>

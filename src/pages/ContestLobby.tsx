@@ -228,15 +228,42 @@ const ContestLobby: React.FC = () => {
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-200"><Crown className="h-4 w-4" /> Cash Crown Tournament Lobby</div>
         <h1 className="mt-2 text-4xl rt-page-title font-semibold">Join Cash Crown Tournaments</h1>
         <p className="mt-2 text-white/65">
-          Cash Crowns are tournament play. For Reem Team Cash games, start in Cribs. Buy in with USD or redeem
-          a satellite ticket here.
+          Compete against human players for USD prizes in Cash Crown tournaments. Register with a USD buy-in
+          or redeem an eligible RTC Satellite ticket. Prizes depend on your finishing position.
         </p>
+        <p className="mt-2 text-sm text-white/65">Entry fees are at risk, and prizes are never guaranteed.</p>
         <div className="mt-5">
           <Button variant="secondary" onClick={() => navigate('/tables')}>
             Back to Cribs
           </Button>
         </div>
       </header>
+
+      <details className="rt-panel-strong rounded-2xl p-4 sm:p-5">
+        <summary className="cursor-pointer font-semibold text-amber-100">How Cash Crown works &amp; tournament rules</summary>
+        <div className="mt-4 grid gap-4 border-t border-white/10 pt-4 text-sm text-white/70 md:grid-cols-2">
+          <div>
+            <h2 className="mb-1 font-semibold text-white">Buy-ins, fees and prizes</h2>
+            <p>USD entry is charged to your USD wallet. The fixed prize pool is the buy-in multiplied by the tournament's registration capacity, minus its configured platform fee. Payouts follow the tournament's configured finishing-position rules. If no payout structure is set, first place receives the pool. Any undistributed remainder also goes to first place.</p>
+          </div>
+          <div>
+            <h2 className="mb-1 font-semibold text-white">Registration and start</h2>
+            <p>Each tournament has a set capacity. Registration locks when all seats are filled. Gameplay begins with the full field of registered human players at the table, with no AI opponents.</p>
+          </div>
+          <div>
+            <h2 className="mb-1 font-semibold text-white">RTC Satellite tickets</h2>
+            <p>Finish first in an RTC Satellite to earn a Cash Crown entry ticket. Your eligible ticket can be redeemed in place of the USD buy-in for an open tournament with room. Tickets belong to the earning player, expire seven days after issuance and can be redeemed once, unless restored after cancellation. RTC cannot be converted directly to USD.</p>
+          </div>
+          <div>
+            <h2 className="mb-1 font-semibold text-white">Prize credits and withdrawals</h2>
+            <p>Cash prizes are credited to your USD wallet after tournament settlement. You can submit a withdrawal request through your <Link className="text-amber-100 underline underline-offset-4" to="/account#wallet">account wallet</Link>, subject to manual review.</p>
+          </div>
+          <div className="md:col-span-2">
+            <h2 className="mb-1 font-semibold text-white">Cancellation and refunds</h2>
+            <p>If a tournament is canceled and refunded by an administrator, paid buy-ins are returned to the USD wallet and redeemed tickets are restored with their original expiration date. Completed tournaments cannot be automatically refunded.</p>
+          </div>
+        </div>
+      </details>
 
       {featuredContest && (
         <section className="rt-panel-strong rounded-3xl border border-amber-300/30 bg-gradient-to-r from-amber-900/30 to-transparent p-5 sm:p-7">

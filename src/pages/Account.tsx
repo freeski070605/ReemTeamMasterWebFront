@@ -629,13 +629,13 @@ const Account: React.FC = () => {
             </div>
           </div>
 
-          <div className="account-reveal rt-landscape-compact-card rt-panel-strong rounded-2xl p-6" style={{ animationDelay: '150ms' }}>
+          <div id="vip" className="account-reveal rt-landscape-compact-card rt-panel-strong scroll-mt-20 rounded-2xl p-6" style={{ animationDelay: '150ms' }}>
             <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
               <div>
                 <div className="text-xs uppercase tracking-[0.2em] text-white/50">VIP Membership</div>
                 <h2 className="mt-2 text-2xl rt-page-title">Private RTC + USD Tables</h2>
                 <p className="mt-2 text-sm text-white/65">
-                  VIP membership unlocks private hosted tables with clear RTC and USD stake options, invite-only access, and human-only seats.
+                  Host your own private RTC or USD Crib with invite-only access and human-only gameplay.
                 </p>
               </div>
               <span className={`rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.17em] ${vipBadgeClass}`}>
@@ -643,6 +643,7 @@ const Account: React.FC = () => {
               </span>
             </div>
 
+            <p className="mt-4 text-sm text-white/70"><strong className="text-amber-200">$4.99 USD per month</strong>, billed automatically each month until canceled.</p>
             <div className="mt-4 grid gap-2 text-sm text-white/70">
               <div>Status: <span className="text-white/90">{vipStatusLabel}</span></div>
               <div>Billing: {vipRenewalLabel}</div>
@@ -650,10 +651,12 @@ const Account: React.FC = () => {
             </div>
 
             <ul className="mt-4 space-y-2 text-sm text-white/70 list-disc pl-5">
-              <li>Launch private RTC tables using the same stake ladder as the crib lobby</li>
-              <li>Host private USD tables at $5, $10, $20, $50, or $100</li>
-              <li>Share invite links that open the right room with a clear join page</li>
+              <li>Private RTC stakes of 1,000, 5,000, 10,000, 25,000 or 50,000 RTC.</li>
+              <li>Private USD stakes of $5, $10, $20, $50 or $100.</li>
+              <li>Invite players to your private Crib using a shared invite link.</li>
+              <li>Active members receive a VIP badge. Your current membership status appears above.</li>
             </ul>
+            <p className="mt-4 text-sm text-white/65">Cancel to stop future renewals while keeping access for the remaining paid billing period. VIP membership does not improve your chances of winning or change payouts.</p>
 
             <div className="mt-5 flex flex-wrap gap-3">
               {isVipActive ? (
