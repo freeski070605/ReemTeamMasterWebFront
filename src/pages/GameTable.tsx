@@ -286,7 +286,6 @@ const GameTable: React.FC = () => {
   const countedRoundPresentationKeyRef = useRef<string | null>(null);
   const lastHandDragAtRef = useRef(0);
   const endRoundPhaseTimeoutsRef = useRef<number[]>([]);
-  const lastRoundPresentationKeyRef = useRef<string | null>(null);
   const myTurnStartCountRef = useRef(0);
   const wasMyTurnRef = useRef(false);
   const previousTurnStepRef = useRef<"waiting" | "draw" | "discard">("waiting");
@@ -1138,29 +1137,17 @@ const GameTable: React.FC = () => {
 
   const roundPresentationSequenceKey =
     gameState?.status === "round-end"
-      ? [
+      ? gameState.roundId ?? [
           gameState.tableId,
           gameState.roundWinnerId ?? "no-winner",
           gameState.roundEndedBy ?? "no-ending",
-          gameState.roundReadyDeadline ?? "no-deadline",
           gameState.lastAction?.timestamp ?? "no-action",
         ].join(";")
       : null;
 
   useEffect(() => {
-    if (!roundPresentationSequenceKey) {
-      clearEndRoundPhaseTimers();
-      lastRoundPresentationKeyRef.current = null;
-      setEndRoundPhase("global");
-      return;
-    }
-
-    if (lastRoundPresentationKeyRef.current === roundPresentationSequenceKey) {
-      return;
-    }
-
-    clearEndRoundPhaseTimers();
-    lastRoundPresentationKeyRef.current = roundPresentationSequenceKey;
+    if (!roundPresentationSequenceKey || !gameState ||
+        gameState.roundSettlementStatus === "pending" || gameState.roundSettlementStatus === "failed") return;
     if (countedRoundPresentationKeyRef.current !== roundPresentationSequenceKey) {
       countedRoundPresentationKeyRef.current = roundPresentationSequenceKey;
       setCompletedEventHands((count) => count + 1);
@@ -1225,7 +1212,12 @@ const GameTable: React.FC = () => {
         });
       }
     }
+  }, [gameState, playerBalances, roundPresentationSequenceKey, tableInfo]);
+
+  useEffect(() => {
+    clearEndRoundPhaseTimers();
     setEndRoundPhase("global");
+    if (!roundPresentationSequenceKey) return;
 
     const winnerPhaseTimeout = window.setTimeout(() => {
       setEndRoundPhase("winner");
@@ -1239,7 +1231,7 @@ const GameTable: React.FC = () => {
     return () => {
       clearEndRoundPhaseTimers();
     };
-  }, [clearEndRoundPhaseTimers, gameState, playerBalances, roundPresentationSequenceKey, tableInfo]);
+  }, [clearEndRoundPhaseTimers, roundPresentationSequenceKey]);
 
   useEffect(() => {
     if (gameState?.status !== "round-end") return;

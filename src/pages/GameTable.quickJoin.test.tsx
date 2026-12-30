@@ -277,3 +277,42 @@ test.each([false, true])('deck drawing respects turn eligibility in portrait=%s 
   expect(draws()).toHaveLength(2);
   expect(draws()[1][1]).toEqual({ tableId: preferredId, userId, source: 'deck', expectedRevision: 4 });
 });
+
+test('Run It Back counts each settled hand once across readiness and socket resync', () => {
+  const socket = renderTable('?entry=browse-cribs');
+  const player = {
+    userId, username: user.username, hand: [], handCount: 5, isAI: false,
+    spreads: [], hasDrawnThisTurn: false, hasTakenActionThisTurn: false,
+    hasDiscardedThisTurn: false, currentBuyIn: 1000,
+  };
+  const state = {
+    tableId: preferredId, roundId: 'hand-one', revision: 1, status: 'in-progress',
+    players: [player, { ...player, userId: fallbackId, username: 'Opponent', isAI: true }],
+    currentPlayerIndex: 0, currentDealerIndex: 1, deckCount: 1, discardPile: [],
+    turn: 2, turnDurationMs: 60000, turnExpiresAt: Date.now() + 60000,
+    baseStake: 1000, pot: 2000, lockedAntes: {}, lastAction: null, roundEndedBy: null,
+  };
+  act(() => socket.receive('initialGameState', state));
+  expect(screen.getByText(/Hand 1 of \d+/)).toBeTruthy();
+  const finished = { ...state, revision: 2, status: 'round-end', deckCount: 0,
+    roundEndedBy: 'DECK_EMPTY', roundWinnerId: userId, roundSettlementStatus: 'settled',
+    lastAction: { type: 'deckEmpty', timestamp: Date.now(), payload: { winnerId: userId } },
+    handScores: { [userId]: 10, [fallbackId]: 20 }, payouts: { [userId]: 2000 },
+  };
+  act(() => socket.receive('gameStateUpdate', finished));
+  expect(screen.getByText(/Hand 1\/\d+ Complete/)).toBeTruthy();
+  const ready = { ...finished, revision: 3, roundReadyDeadline: Date.now() + 25000,
+    roundReadyPlayerIds: [fallbackId] };
+  act(() => socket.receive('gameStateUpdate', ready));
+  expect(screen.getByText(/Hand 1\/\d+ Complete/)).toBeTruthy();
+  act(() => socket.receive('gameStateUpdate', { ...ready, revision: 4, roundReadyPlayerIds: [fallbackId, userId] }));
+  expect(screen.getByText(/Hand 1\/\d+ Complete/)).toBeTruthy();
+  const next = { ...state, revision: 5, roundId: 'hand-two', turn: 1, deckCount: 30 };
+  act(() => socket.receive('initialGameState', next));
+  expect(screen.getByText(/Hand 2 of \d+/)).toBeTruthy();
+  act(() => socket.receive('gameStateUpdate', next));
+  act(() => socket.receive('gameStateUpdate', ready));
+  expect(screen.getByText(/Hand 2 of \d+/)).toBeTruthy();
+  act(() => socket.receive('gameStateUpdate', { ...finished, revision: 6, roundId: 'hand-two' }));
+  expect(screen.getByText(/Hand 2\/\d+ Complete/)).toBeTruthy();
+});

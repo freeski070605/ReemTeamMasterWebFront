@@ -35,6 +35,7 @@ export interface Player {
 }
 
 export interface IGameState {
+  roundId?: string;
   tableId: string;
   mode?: GameMode;
   contestId?: string | null;
