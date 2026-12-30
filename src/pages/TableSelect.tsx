@@ -67,6 +67,9 @@ const TableSelect: React.FC = () => {
   const [privateManagerLoading, setPrivateManagerLoading] = useState(false);
   const [promoTable, setPromoTable] = useState<AdminTable | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
+  const [promoRevealAll, setPromoRevealAll] = useState(false);
+  const [promoCleanRecording, setPromoCleanRecording] = useState(false);
+  const [promoActionDelayMs, setPromoActionDelayMs] = useState(1800);
 
   const fetchTables = useCallback(async () => {
     try {
@@ -122,7 +125,8 @@ const TableSelect: React.FC = () => {
       return;
     }
     try {
-      setPromoTable(await adminApi.getPromoTable());
+      const table = await adminApi.getPromoTable();
+      setPromoTable(table);
     } catch {
       setPromoTable(null);
     }
@@ -306,7 +310,7 @@ const TableSelect: React.FC = () => {
   const handleOpenPromoTable = async () => {
     setPromoLoading(true);
     try {
-      const table = await adminApi.ensurePromoTable(false);
+      const table = await adminApi.ensurePromoTable(false, { promoRevealAll, promoCleanRecording, promoActionDelayMs });
       setPromoTable(table);
       navigate(buildGamePath(table.tableId, { entry: 'admin-promo', spectator: true, promo: true }));
     } catch (err: any) {
@@ -443,6 +447,18 @@ const TableSelect: React.FC = () => {
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/account"><Button variant="secondary">Open Account</Button></Link>
             <Link to="/how-to-play"><Button variant="ghost">How to Play</Button></Link>
+            {isAdmin && <div className="w-full space-y-2 text-sm text-white/80">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={promoCleanRecording} onChange={e => setPromoCleanRecording(e.target.checked)} /> Clean recording (hide controls and messages)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={promoRevealAll} onChange={e => setPromoRevealAll(e.target.checked)} /> Reveal all bot hands</label>
+              <label className="flex items-center gap-2">AI action pacing
+                <select className="rounded bg-slate-900 p-2" value={promoActionDelayMs} onChange={e => setPromoActionDelayMs(Number(e.target.value))}>
+                  <option value={500}>Fast (0.5s)</option>
+                  <option value={1800}>Normal (1.8s)</option>
+                  <option value={3000}>Slow (3s)</option>
+                  <option value={5000}>Tutorial (5s)</option>
+                </select>
+              </label>
+            </div>}
             {isAdmin ? <Button onClick={handleOpenPromoTable} isLoading={promoLoading}>{promoTable ? 'Open Promo Table' : 'Create Promo Table'}</Button> : null}
           </div>
         </article>

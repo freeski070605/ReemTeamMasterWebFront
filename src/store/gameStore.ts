@@ -151,6 +151,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (DEBUG_GAME_SOCKET) console.log('Received gameStateUpdate:', gameState);
       if (!accept(gameState)) return;
       
+      if (gameState.promo?.cleanRecording) return;
+
       // Check for round end and notify
       if (gameState.status === 'round-end') {
           const roundEndTimestamp = gameState.lastAction?.timestamp ?? Date.now();
@@ -201,7 +203,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (!data.table || (data.gameState && data.gameState.tableId !== data.table._id)) return;
       if (!confirmRoom(data.table._id, !!data.table.players?.some(p => p.userId === userId && !p.isAI))) return;
       if (data.gameState && !accept(data.gameState)) return;
-      if (data.message) toast.info(data.message);
+      if (data.message && !get().gameState?.promo?.cleanRecording) toast.info(data.message);
       set({ tableInfo: data.table });
     });
 
@@ -215,6 +217,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
 
     socket.on("turnExpired", (data: { message?: string }) => {
+      if (get().gameState?.promo?.cleanRecording) return;
       toast.info(data.message ?? "Turn expired.", {
         position: "top-center",
         autoClose: 2000,

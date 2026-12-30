@@ -562,7 +562,7 @@ const GameTable: React.FC = () => {
     const leftTableId = current.joinedTableId ?? current.requestedTableId;
     tableSessionRef.current = null;
     disconnect();
-    if (leftTableId) {
+    if (leftTableId && !current.gameState?.promo && !current.tableInfo?.isPromo) {
       trackEvent('table_left', { tableId: leftTableId });
       if (firstGameStartedRef.current && !firstGameCompletedRef.current) {
         trackEvent(ANALYTICS_EVENTS.firstGameAbandon, {
@@ -627,6 +627,7 @@ const GameTable: React.FC = () => {
 
     if (tableInfo || gameState) {
       joinSuccessTrackedRef.current = true;
+      if (gameState?.promo || tableInfo?.isPromo) return;
       trackEvent('table_joined', { tableId, contestId, inviteCode });
       trackEvent(ANALYTICS_EVENTS.joinTableSuccess, {
         tableId,
@@ -652,7 +653,7 @@ const GameTable: React.FC = () => {
   }, [tableId, gameError, entrySource, quickPlayReason]);
 
   useEffect(() => {
-    if (!tableId || joinedTableId !== tableId || spectatorModeRequested) return;
+    if (!tableId || joinedTableId !== tableId || spectatorModeRequested || gameState?.promo || tableInfo?.isPromo) return;
     const previousTableId = localStorage.getItem('last_table_id');
     localStorage.setItem('last_table_id', tableId);
     if (inviteCode) {
@@ -660,10 +661,10 @@ const GameTable: React.FC = () => {
     } else if (previousTableId !== tableId) {
       localStorage.removeItem('last_table_invite_code');
     }
-  }, [tableId, joinedTableId, inviteCode, spectatorModeRequested]);
+  }, [tableId, joinedTableId, inviteCode, spectatorModeRequested, gameState?.promo, tableInfo?.isPromo]);
 
   useEffect(() => {
-    if (!gameState) return;
+    if (!gameState || gameState.promo) return;
     const currentStatus = gameState.status;
     const previousStatus = previousStatusRef.current;
 
@@ -697,10 +698,10 @@ const GameTable: React.FC = () => {
   }, [gameState, tableId, user?._id, entrySource, quickPlayReason]);
 
   useEffect(() => {
-    if (gameState?.status === "round-end") {
+    if (gameState?.status === "round-end" && !gameState.promo) {
       refreshBalance();
     }
-  }, [gameState?.status, refreshBalance]);
+  }, [gameState?.status, gameState?.promo, refreshBalance]);
 
   useEffect(() => {
     if (!socket || !user?._id) return;
@@ -981,7 +982,9 @@ const GameTable: React.FC = () => {
     !spectatorModeRequested &&
     tableInfo?.players?.some((player) => player.userId === user._id && !player.isAI)
   );
-  const isSpectator = spectatorModeRequested && !currentPlayer;
+  const promo = gameState?.promo;
+  const isSpectator = (spectatorModeRequested || !!promo) && !currentPlayer;
+  const cleanRecording = !!promo?.cleanRecording;
   const isMyTurn = !!(
     gameState &&
     user &&
@@ -1166,6 +1169,7 @@ const GameTable: React.FC = () => {
     if (countedRoundPresentationKeyRef.current !== roundPresentationSequenceKey) {
       countedRoundPresentationKeyRef.current = roundPresentationSequenceKey;
       setCompletedEventHands((count) => count + 1);
+      if (gameState.promo) return;
 
       if (gameState) {
         const identity = tableInfo
@@ -1625,7 +1629,7 @@ const GameTable: React.FC = () => {
   };
 
   const localIndex = isSpectator
-    ? 0
+    ? Math.max(0, gameState.players.findIndex(p => p.userId === promo?.bottomUserId))
     : Math.max(0, gameState.players.findIndex((p) => p.userId === user._id));
   const totalPlayers = gameState.players.length;
   const seatAt = (offset: number) => {
@@ -1649,7 +1653,7 @@ const GameTable: React.FC = () => {
   const totalCardsToDeal = totalPlayersInRound * cardsPerPlayerAtDeal;
   const isRoundPresentationPending =
     !reducedMotion && !!roundAnimationKey && lastAnimatedRoundKeyRef.current !== roundAnimationKey;
-  const hideCardsForPresentation = gameState.status !== "in-progress" && !isMyTurn && (showDealAnimation || isRoundPresentationPending);
+  const hideCardsForPresentation = !promo && gameState.status !== "in-progress" && !isMyTurn && (showDealAnimation || isRoundPresentationPending);
 
   const getVisibleCardCount = (playerUserId: string, actualCount: number) => {
     if (!hideCardsForPresentation) return actualCount;
@@ -2224,7 +2228,7 @@ const GameTable: React.FC = () => {
     player: typeof gameState.players[number],
     size: "sm" | "md" = "sm"
   ) => {
-    if (isRoundEnd) return null;
+    if (isRoundEnd && !promo) return null;
 
     const count = getVisibleCardCount(player.userId, player.handCount);
     if (count <= 0) {
@@ -2239,6 +2243,12 @@ const GameTable: React.FC = () => {
           ? "h-[3.15rem] w-[2.2rem]"
           : "h-[4.15rem] w-[2.9rem]";
 
+    if (promo?.revealAll && player.hand.length) {
+      return <div className="relative flex max-w-[100px] flex-wrap items-center justify-center gap-0.5">
+        {player.hand.map(card => <CardComponent key={getCardId(card)} {...card} className="h-10 w-7" />)}
+        <span className="text-[9px] font-semibold text-white">{count}</span>
+      </div>;
+    }
     return (
       <div className="relative flex items-center justify-center">
         <CardComponent
@@ -2576,7 +2586,7 @@ const GameTable: React.FC = () => {
   const handTouchPaddingX = isPhoneLandscapeLayout ? 3 : 12;
   const handTouchPaddingTop = isPhoneLandscapeLayout ? 8 : 12;
   const handTouchPaddingBottom = isPhoneLandscapeLayout ? 10 : 14;
-  const showBottomHand = !isRoundEnd && visibleHand.length > 0;
+  const showBottomHand = (!!promo || !isRoundEnd) && visibleHand.length > 0;
   const handReorderThresholdPx = Math.max(30, handOverlapPx * 1.15);
   const handleHandCardDragEnd = (card: CardType, info: PanInfo, allowDiscardFlick: boolean) => {
     if (allowDiscardFlick && handleFlickDiscard(card, info)) {
@@ -2910,14 +2920,18 @@ const GameTable: React.FC = () => {
             <header className="flex items-center justify-between gap-2">
               <img src={logoSrc} alt="ReemTeam" width={44} height={44} />
               <strong>{formatSeatBalance(gameState.pot)} pot</strong>
-              <Button size="sm" variant="secondary" onClick={handleOpenHowToPlay}>Rules</Button>
-              <Button size="sm" variant="danger" onClick={handleLeaveTable}>Leave</Button>
+              {!cleanRecording && <Button size="sm" variant="secondary" onClick={handleOpenHowToPlay}>Rules</Button>}
+              {!cleanRecording && <Button size="sm" variant="danger" onClick={handleLeaveTable}>Leave</Button>}
             </header>
             <section className="rt-portrait-seats" aria-label="Player seats">
               {gameState.players.map(player => <div key={player.userId} data-active={!isRoundEnd && activeTurnPlayer?.userId === player.userId}>
                 <strong title={player.username}>{player.username}</strong>
                 <small className="rt-game-balance">{formatSeatBalance(playerBalances[player.userId])}</small>
                 <small>{player.handCount} cards {activeTurnPlayer?.userId === player.userId && !isRoundEnd && ' / On turn'}</small>
+                {promo && player.userId !== promo.bottomUserId && <span className="flex flex-wrap gap-1">
+                  {promo.revealAll ? player.hand.map(card => <CardComponent key={getCardId(card)} {...card} className="h-10 w-7" />)
+                    : player.handCount > 0 && <img src={backCardImage} alt="Hidden cards" className="h-10 w-7" />}
+                </span>}
               </div>)}
             </section>
             {isRoundEnd ? <section className="rt-portrait-panel">
@@ -2935,14 +2949,15 @@ const GameTable: React.FC = () => {
                 {roundStatusDetail && <small>{roundStatusDetail}</small>}
               </div>}
               {showBottomReadyButton && <Button onClick={handlePutIn} disabled={isReadyForNextRound}>{isReadyForNextRound ? 'Locked in' : 'Play next hand'}</Button>}
-            </section> : <>
+            </section> : null}
+            {(!isRoundEnd || !!promo) && <>
               <section className="rt-portrait-panel rt-portrait-turn">
                 <div className="flex items-center justify-between gap-2">
                   <h1 className="rt-page-title text-2xl" role="status">{isMyTurn ? "Your turn" : `${activeTurnPlayerName}'s turn`}</h1>
                   <div className="relative h-12 w-12"><TurnTimer key={turnTimerCycleKey} duration={turnDurationMs}
                     timeRemaining={turnTimeRemainingMs} isActive={gameState.status === "in-progress"} size={44} showSeconds /></div>
                 </div>
-                <p role="status">{inlineFeedback?.message || guidanceBannerText || ambientCenterStatusText}</p>
+                {!cleanRecording && <p role="status">{inlineFeedback?.message || guidanceBannerText || ambientCenterStatusText}</p>}
                 <div className="rt-portrait-piles">
                   <button type="button" aria-label="Draw from deck" disabled={!canRequestDeckDraw} onClick={handleDeckClick}>
                     <img src={backCardImage} alt="" />Draw / {gameState.deckCount}
@@ -2975,6 +2990,10 @@ const GameTable: React.FC = () => {
                   onDrop={handleDrop} onSpread={handleSpread} onHit={handleHitClick} layout="side-stack" orientation="vertical" />
               </section>}
             </>}
+            {promo && <section className="rt-portrait-panel">
+              <h2>{displayedBottomPlayer?.username} hand ({displayedBottomPlayer?.handCount ?? 0})</h2>
+              <div className="rt-portrait-hand">{visibleHand.map(card => <CardComponent key={getCardId(card)} {...card} className="h-[4.7rem] w-[3.25rem]" />)}</div>
+            </section>}
           </main>
         ) : (
         <div
@@ -3072,7 +3091,7 @@ const GameTable: React.FC = () => {
                         variant="secondary"
                         size="sm"
                         onClick={handleOpenHowToPlay}
-                        className={isPhoneLandscapeLayout ? "h-9 px-3 text-[11px]" : "h-9"}
+                        className={`${isPhoneLandscapeLayout ? "h-9 px-3 text-[11px]" : "h-9"} ${cleanRecording ? "invisible" : ""}`}
                       >
                         Rules
                       </Button>
@@ -3080,7 +3099,7 @@ const GameTable: React.FC = () => {
                         variant="danger"
                         size="sm"
                         onClick={handleLeaveTable}
-                        className={isPhoneLandscapeLayout ? "h-9 px-3 text-[11px]" : "h-9"}
+                        className={`${isPhoneLandscapeLayout ? "h-9 px-3 text-[11px]" : "h-9"} ${cleanRecording ? "invisible" : ""}`}
                       >
                         Leave
                       </Button>
@@ -3088,7 +3107,7 @@ const GameTable: React.FC = () => {
 
                     <div className={`rt-table-hud-messages flex flex-col items-end gap-2 ${systemHudMessageWidthClass}`}>
                       <AnimatePresence initial={false}>
-                        {routineHudMessage ? (
+                        {routineHudMessage && !cleanRecording ? (
                           <motion.div
                             key="routine-hud"
                             initial={false}
@@ -3194,7 +3213,7 @@ const GameTable: React.FC = () => {
                             ) : null}
                           </motion.div>
                         ) : null}
-                        {isRoundEndSettlementPhase && roundReceipt ? (
+                        {!promo && isRoundEndSettlementPhase && roundReceipt ? (
                           <motion.div
                             key={`receipt-${roundReceipt.id}`}
                             initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -3212,7 +3231,7 @@ const GameTable: React.FC = () => {
                             />
                           </motion.div>
                         ) : null}
-                        {!isPhoneLandscapeLayout && isRoundEndSettlementPhase && currentProfileStats ? (
+                        {!promo && !isPhoneLandscapeLayout && isRoundEndSettlementPhase && currentProfileStats ? (
                           <motion.div
                             key={`profile-${currentProfileStats.playerId}-${roundPresentationKey}`}
                             initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -3231,7 +3250,7 @@ const GameTable: React.FC = () => {
                             />
                           </motion.div>
                         ) : null}
-                        {!isPhoneLandscapeLayout && isRoundEndSettlementPhase ? (
+                        {!promo && !isPhoneLandscapeLayout && isRoundEndSettlementPhase ? (
                           <motion.div
                             key={`receipt-archive-${roundPresentationKey}`}
                             initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -3248,7 +3267,7 @@ const GameTable: React.FC = () => {
                             />
                           </motion.div>
                         ) : null}
-                        {!isPhoneLandscapeLayout && isRoundEndSettlementPhase ? (
+                        {!promo && !isPhoneLandscapeLayout && isRoundEndSettlementPhase ? (
                           <motion.div
                             key={`event-board-${roundPresentationKey}`}
                             initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -3769,7 +3788,7 @@ const GameTable: React.FC = () => {
     </Modal>
 
     <Modal
-      isOpen={isEventRecapReady && isRoundEndSettlementPhase && dismissedEventRecapKey !== roundPresentationKey}
+      isOpen={!promo && isEventRecapReady && isRoundEndSettlementPhase && dismissedEventRecapKey !== roundPresentationKey}
       onClose={() => setDismissedEventRecapKey(roundPresentationKey)}
       onConfirm={handleShareEventRecap}
       title="Friday Night Reem Results"

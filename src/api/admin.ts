@@ -53,6 +53,9 @@ export interface AdminTable {
   status: 'waiting' | 'in-game';
   isPrivate?: boolean;
   isPromo?: boolean;
+  promoRevealAll?: boolean;
+  promoCleanRecording?: boolean;
+  promoActionDelayMs?: number;
   createdBy?: string | null;
   hostNote?: string | null;
   minPlayers: number;
@@ -246,8 +249,8 @@ export const adminApi = {
     const { data } = await client.get<{ table: AdminTable | null }>('/admin/tables/promo');
     return data.table;
   },
-  ensurePromoTable: async (reset: boolean = false) => {
-    const { data } = await client.post<{ table: AdminTable }>('/admin/tables/promo/ensure', { reset });
+  ensurePromoTable: async (reset: boolean = false, controls?: Pick<AdminTable, "promoRevealAll" | "promoCleanRecording" | "promoActionDelayMs">) => {
+    const { data } = await client.post<{ table: AdminTable }>('/admin/tables/promo/ensure', { reset, ...controls });
     return data.table;
   },
   resetTable: async (tableId: string) => {

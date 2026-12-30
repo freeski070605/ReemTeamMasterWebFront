@@ -37,6 +37,7 @@ export interface Player {
 export interface IGameState {
   roundId?: string;
   tableId: string;
+  promo?: { bottomUserId: string; revealAll: boolean; cleanRecording: boolean };
   mode?: GameMode;
   contestId?: string | null;
   currentDealerIndex: number;
