@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, CalendarDays, Crown, DoorOpen, Play, Trophy, Users } from 'lucide-react';
 import { ANALYTICS_EVENTS } from '../analytics/events';
