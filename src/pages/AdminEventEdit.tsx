@@ -10,6 +10,7 @@ const AdminEventEdit: React.FC = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const [saving, setSaving] = React.useState(false);
   const [draft] = React.useState(() => createEmptyEvent(user?._id));
   const { event: savedEvent, state } = useRtcEvent(eventId, true);
   if (eventId !== 'new' && state) return <p role="status">{state}</p>;
@@ -17,11 +18,20 @@ const AdminEventEdit: React.FC = () => {
 
   if (!event) return <Navigate to="/admin/events" replace />;
 
-  const handleSubmit = (nextEvent: ReemEvent, status: ReemEventStatus) => eventAction(async () => {
-    const saved = await eventRepository.save({ ...nextEvent, status, adminId: user?._id ?? nextEvent.adminId }, eventId === "new");
-    toast.success(`${saved.name} saved as ${status.replace(/_/g, " ")}.`);
-    navigate(`/admin/events/${saved.id}`);
-  });
+  const handleSubmit = async (nextEvent: ReemEvent, status: ReemEventStatus) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await eventAction(async () => {
+        const creating = eventId === "new";
+        const saved = await eventRepository.save({ ...nextEvent, status, adminId: user?._id ?? nextEvent.adminId }, creating);
+        toast.success(`${saved.name} saved as ${status.replace(/_/g, " ")}.`);
+        navigate(creating ? "/admin/events" : `/admin/events/${saved.id}`);
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -33,7 +43,7 @@ const AdminEventEdit: React.FC = () => {
         </p>
       </section>
       <section className="rt-panel-strong rounded-[28px] border border-white/10 p-5 md:p-6">
-        <EventForm event={event} onSubmit={handleSubmit} />
+        <EventForm event={event} onSubmit={handleSubmit} pending={saving} />
       </section>
     </div>
   );

@@ -16,6 +16,7 @@ import { copyTextWithFallback } from "../utils/share";
 const AdminEvents: React.FC = () => {
   const navigate = useNavigate();
   const [events, setEvents] = useState<ReemEvent[]>([]);
+  const [updatingEventId, setUpdatingEventId] = useState<string | null>(null);
 
   const counts = useMemo(() => ({
     live: events.filter((event) => event.status === "live").length,
@@ -33,15 +34,23 @@ const AdminEvents: React.FC = () => {
 
   const createEvent = () => navigate("/admin/events/new");
 
-  const updateStatus = (event: ReemEvent, status: ReemEventStatus) => eventAction(async () => {
+  const updateStatus = async (event: ReemEvent, status: ReemEventStatus) => {
+    if (updatingEventId) return;
     const destructive = status === "canceled" || status === "completed";
     if (destructive && !window.confirm(`${formatEventStatus(status)} ${event.name}? This changes the event state for everyone.`)) {
       return;
     }
-    await eventRepository.updateStatus(event, status);
-    await refresh();
-    toast.success(`${event.name}: ${formatEventStatus(status)}.`);
-  });
+    setUpdatingEventId(event.id);
+    try {
+      await eventAction(async () => {
+        await eventRepository.updateStatus(event, status);
+        await refresh();
+        toast.success(`${event.name}: ${formatEventStatus(status)}.`);
+      });
+    } finally {
+      setUpdatingEventId(null);
+    }
+  };
 
   return (
     <div className="space-y-6"><Link to="/admin">← ReemTeam HQ</Link>{state && <p role="status">{state}</p>}
@@ -59,7 +68,7 @@ const AdminEvents: React.FC = () => {
           </div>
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" onClick={refresh}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
-            <Button onClick={createEvent}><Plus className="mr-2 h-4 w-4" />Create Event</Button>
+            <Button type="button" onClick={createEvent}><Plus className="mr-2 h-4 w-4" />Create Event</Button>
           </div>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -99,15 +108,15 @@ const AdminEvents: React.FC = () => {
                 <div className="flex flex-wrap gap-2 xl:justify-end">
                   <Link to={`/admin/events/${event.id}`}><Button size="sm" variant="secondary">Open</Button></Link>
                   <Link to={`/admin/events/${event.id}/edit`}><Button size="sm" variant="ghost">Edit</Button></Link>
-                  <Button size="sm" variant="secondary" onClick={() => updateStatus(event, "registration_open")}>Open Registration</Button>
-                  <Button size="sm" onClick={() => updateStatus(event, "live")}><Play className="mr-1 h-3.5 w-3.5" />Start</Button>
+                  <Button size="sm" variant="secondary" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "registration_open")}>Open Registration</Button>
+                  <Button size="sm" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "live")}><Play className="mr-1 h-3.5 w-3.5" />Start</Button>
                   {event.status === "paused" ? (
-                    <Button size="sm" onClick={() => updateStatus(event, "live")}>Resume</Button>
+                    <Button size="sm" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "live")}>Resume</Button>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => updateStatus(event, "paused")}><Pause className="mr-1 h-3.5 w-3.5" />Pause</Button>
+                    <Button size="sm" variant="secondary" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "paused")}><Pause className="mr-1 h-3.5 w-3.5" />Pause</Button>
                   )}
-                  <Button size="sm" variant="secondary" onClick={() => updateStatus(event, "completed")}><Square className="mr-1 h-3.5 w-3.5" />Complete</Button>
-                  <Button size="sm" variant="danger" onClick={() => updateStatus(event, "canceled")}><X className="mr-1 h-3.5 w-3.5" />Cancel</Button>
+                  <Button size="sm" variant="secondary" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "completed")}><Square className="mr-1 h-3.5 w-3.5" />Complete</Button>
+                  <Button size="sm" variant="danger" disabled={updatingEventId !== null} onClick={() => void updateStatus(event, "canceled")}><X className="mr-1 h-3.5 w-3.5" />Cancel</Button>
                   <Link to={`/admin/events/${event.id}/recap`}><Button size="sm" variant="ghost">View Recap</Button></Link>
                   <Button size="sm" variant="ghost" onClick={() => void copyTextWithFallback(`${window.location.origin}/events/${event.isPrivate ? event.inviteCode : event.slug}`)}>Copy Invite</Button>
                 </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Crown, Trophy, Users, Ticket, CalendarDays, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -11,6 +11,26 @@ import {
   getContestDisplayName,
   getContestStatusLabel,
 } from '../branding/modeCopy';
+
+const getContestPayouts = (contest: Contest) => {
+  const payoutRules = [...(contest.payoutStructure ?? [])]
+    .filter((rule) => rule.amount > 0)
+    .sort((a, b) => a.rank - b.rank);
+  if (!payoutRules.length) return [{ rank: 1, amount: contest.prizePool }];
+
+  const payouts = new Map<number, number>();
+  let remaining = contest.prizePool;
+  for (const rule of payoutRules) {
+    const amount = Math.min(remaining, Math.round(rule.amount * 100) / 100);
+    if (amount <= 0) continue;
+    payouts.set(rule.rank, (payouts.get(rule.rank) ?? 0) + amount);
+    remaining = Math.round((remaining - amount) * 100) / 100;
+  }
+  if (remaining > 0) payouts.set(1, (payouts.get(1) ?? 0) + remaining);
+  const payoutRows: Array<{ rank: number; amount: number }> = [];
+  payouts.forEach((amount, rank) => payoutRows.push({ rank, amount }));
+  return payoutRows.sort((a, b) => a.rank - b.rank);
+};
 
 const ContestLobby: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +48,8 @@ const ContestLobby: React.FC = () => {
   const [joinedOnly, setJoinedOnly] = useState(false);
   const [stakeFilter, setStakeFilter] = useState<number | 'all'>(initialStakeFilter);
   const [selectedTicketByContest, setSelectedTicketByContest] = useState<Record<string, string>>({});
+  const lobbyRequestId = useRef(0);
+  const lastAutoRefreshAt = useRef(0);
   const currentUserId = user?._id ?? null;
 
   const getParticipantCount = (contest: Contest): number => {
@@ -85,9 +107,10 @@ const ContestLobby: React.FC = () => {
     return availableTickets[0]?._id ?? '';
   };
 
-  const fetchLobbyData = async () => {
+  const fetchLobbyData = useCallback(async (backgroundRefresh = false) => {
+    const requestId = ++lobbyRequestId.current;
     try {
-      setLoading(true);
+      if (!backgroundRefresh) setLoading(true);
       setError('');
 
       const [contestResponse, ticketResponse] = await Promise.all([
@@ -95,17 +118,19 @@ const ContestLobby: React.FC = () => {
         client.get<TournamentTicket[]>('/tickets/my'),
       ]);
 
+      if (requestId !== lobbyRequestId.current) return;
       const contestData = Array.isArray(contestResponse.data) ? contestResponse.data : [];
       setContests(contestData.filter((contest) => contest.mode === 'USD_CONTEST'));
       setTickets(Array.isArray(ticketResponse.data) ? ticketResponse.data : []);
     } catch (err: any) {
+      if (requestId !== lobbyRequestId.current) return;
       setError(err?.response?.data?.message || 'Could not load Cash Crown tournaments.');
       setContests([]);
       setTickets([]);
     } finally {
-      setLoading(false);
+      if (requestId === lobbyRequestId.current) setLoading(false);
     }
-  };
+  }, []);
 
   const resolveTableForContest = async (contest: Contest): Promise<string> => {
     const tableResponse = await client.get<Table[]>('/tables');
@@ -198,7 +223,19 @@ const ContestLobby: React.FC = () => {
 
   useEffect(() => {
     void fetchLobbyData();
-  }, []);
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastAutoRefreshAt.current < 750) return;
+      lastAutoRefreshAt.current = Date.now();
+      void fetchLobbyData(true);
+    };
+    window.addEventListener('focus', refreshOnReturn);
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    return () => {
+      lobbyRequestId.current += 1;
+      window.removeEventListener('focus', refreshOnReturn);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+    };
+  }, [fetchLobbyData]);
 
   if (loading) {
     return (
@@ -274,7 +311,7 @@ const ContestLobby: React.FC = () => {
               <p className="mt-2 text-sm text-white/70">{usd(featuredContest.entryFee)} USD buy-in | {getParticipantCount(featuredContest)}/{featuredContest.playerCount} registered</p>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-widest text-amber-100/70">Locked prize pool | USD</div>
+              <div className="text-xs uppercase tracking-widest text-amber-100/70">Prize pool | USD</div>
               <div className="mt-1 text-3xl font-bold text-amber-200">{usd(featuredContest.prizePool)}</div>
               <a href="#featured-cash-crown" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-amber-100 underline lg:min-h-0">View entry options</a>
             </div>
@@ -293,7 +330,7 @@ const ContestLobby: React.FC = () => {
         </div>
         <div className="rt-landscape-compact-card rt-glass rounded-2xl p-4 flex flex-col justify-between">
           <div className="text-xs uppercase tracking-[0.2em] text-white/50">Sync</div>
-          <Button size="sm" variant="secondary" onClick={() => void fetchLobbyData()}>
+          <Button size="sm" variant="secondary" disabled={loading} aria-busy={loading} onClick={() => void fetchLobbyData()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh Tournaments
           </Button>
         </div>
@@ -356,8 +393,12 @@ const ContestLobby: React.FC = () => {
                     <div className="mt-1 text-white rt-page-title text-lg">{usd(contest.entryFee)} <span className="text-xs text-white/60">USD</span></div>
                   </div>
                   <div className="rounded-xl border border-amber-300/20 bg-amber-500/10 p-3">
-                    <div className="text-amber-100/70 text-xs uppercase tracking-[0.14em]">Locked Pool</div>
+                    <div className="text-amber-100/70 text-xs uppercase tracking-[0.14em]">Prize Pool</div>
                     <div className="mt-1 text-amber-200 text-xl font-bold">{usd(contest.prizePool)} <span className="text-xs">USD</span></div>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Platform fee</div>
+                    <div className="mt-1 text-white rt-page-title text-lg">{usd(contest.platformFee)} <span className="text-xs text-white/60">USD</span></div>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-white/5 p-3 col-span-2">
                     <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Registration</div>
@@ -369,6 +410,14 @@ const ContestLobby: React.FC = () => {
                     {joined && (
                       <div className="mt-2 text-xs text-emerald-300"><CheckCircle2 className="mr-1 inline h-4 w-4" /> You are registered.</div>
                     )}
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3 col-span-2">
+                    <div className="text-white/50 text-xs uppercase tracking-[0.14em]">Payout structure | USD</div>
+                    <div className="mt-2 space-y-1 text-sm text-white/80">
+                      {getContestPayouts(contest).map((rule) => (
+                        <div key={rule.rank}>Rank {rule.rank}: {usd(rule.amount)}</div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

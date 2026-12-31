@@ -10,16 +10,20 @@ import {
   ReemEventType,
   makeInviteCode,
   slugifyEvent,
+  validateEventDraft,
 } from "../../utils/reemEventAdmin";
 import { copyTextWithFallback } from "../../utils/share";
 
 type EventFormProps = {
   event: ReemEvent;
-  onSubmit: (event: ReemEvent, status: ReemEventStatus) => void;
+  onSubmit: (event: ReemEvent, status: ReemEventStatus) => Promise<void>;
+  pending: boolean;
 };
 
-export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit }) => {
+export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit, pending }) => {
   const [draft, setDraft] = useState<ReemEvent>(event);
+  const [validationMessage, setValidationMessage] = useState("");
+  const submitStatus = React.useRef<ReemEventStatus | null>(null);
 
   useEffect(() => {
     setDraft(event);
@@ -57,23 +61,32 @@ export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit }) => {
     }));
   };
 
-  const submit = (status: ReemEventStatus) => {
-    onSubmit(
-      {
-        ...draft,
-        isPrivate: !draft.isPublic,
-        slug: draft.slug || slugifyEvent(draft.name),
-        inviteCode: draft.inviteCode || makeInviteCode(draft.name),
-      },
-      status
-    );
+  const submit = (submitEvent: React.FormEvent<HTMLFormElement>) => {
+    submitEvent.preventDefault();
+    const status = (submitEvent.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const nextStatus = submitStatus.current ?? status?.value as ReemEventStatus | undefined;
+    submitStatus.current = null;
+    const eventToSave = {
+      ...draft,
+      isPrivate: !draft.isPublic,
+      slug: draft.slug || slugifyEvent(draft.name),
+      inviteCode: draft.inviteCode || makeInviteCode(draft.name),
+    };
+    const validationError = validateEventDraft(eventToSave);
+    if (validationError) {
+      setValidationMessage(validationError);
+      return;
+    }
+
+    setValidationMessage("");
+    void onSubmit(eventToSave, nextStatus ?? "draft");
   };
 
   return (
-    <div className="space-y-5">
+    <form className="space-y-5" onSubmit={submit}>
       <section className="grid gap-4 lg:grid-cols-2">
         <Field label="Event name">
-          <input value={draft.name} onChange={(event) => handleNameChange(event.target.value)} className={inputClass} />
+          <input required value={draft.name} onChange={(event) => handleNameChange(event.target.value)} className={inputClass} />
         </Field>
         <Field label="Event type">
           <select value={draft.eventType} onChange={(event) => handleTypeChange(event.target.value as ReemEventType)} className={inputClass}>
@@ -83,7 +96,7 @@ export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit }) => {
           </select>
         </Field>
         <Field label="Crib name/select">
-          <input value={draft.cribName} onChange={(event) => update("cribName", event.target.value)} className={inputClass} />
+          <input required value={draft.cribName} onChange={(event) => update("cribName", event.target.value)} className={inputClass} />
         </Field>
         <Field label="Visibility">
           <div className="grid grid-cols-2 gap-2">
@@ -155,12 +168,13 @@ export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit }) => {
         </div>
       </section>
 
+      {validationMessage && <p role="alert" className="text-sm text-rose-200">{validationMessage}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => submit("draft")} variant="secondary">Save Draft</Button>
-        <Button onClick={() => submit("scheduled")} variant="secondary">Schedule Event</Button>
-        <Button onClick={() => submit("registration_open")}>Open Registration</Button>
+        <Button type="submit" value="draft" onClick={() => { submitStatus.current = "draft"; }} disabled={pending} variant="secondary">{pending ? "Saving..." : "Save Draft"}</Button>
+        <Button type="submit" value="scheduled" onClick={() => { submitStatus.current = "scheduled"; }} disabled={pending} variant="secondary">{pending ? "Saving..." : "Schedule Event"}</Button>
+        <Button type="submit" value="registration_open" onClick={() => { submitStatus.current = "registration_open"; }} disabled={pending}>{pending ? "Saving..." : "Open Registration"}</Button>
       </div>
-    </div>
+    </form>
   );
 };
 
@@ -177,15 +191,15 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 const NumberField: React.FC<{ label: string; value: number; onChange: (value: number) => void }> = ({ label, value, onChange }) => (
   <Field label={label}>
-    <input type="number" min={1} value={value} onChange={(event) => onChange(Math.max(1, Number(event.target.value) || 1))} className={inputClass} />
+    <input type="number" min={1} max={1_000_000_000} step={1} value={value} onChange={(event) => onChange(Number(event.target.value))} className={inputClass} />
   </Field>
 );
 
-const toDatetimeLocal = (value?: string) => {
+const toDatetimeLocal = (value?: string | null) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 16);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
 const fromDatetimeLocal = (value: string) => (value ? new Date(value).toISOString() : "");

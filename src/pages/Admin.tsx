@@ -134,11 +134,11 @@ const buildPayoutDrafts = (
   });
 };
 
-const createTournamentDraft = (): TournamentEditorDraft => ({
+export const createTournamentDraft = (): TournamentEditorDraft => ({
   entryFee: '',
   playerCount: '4',
   platformFee: '0',
-  status: 'draft',
+  status: 'open',
   payoutStructure: buildPayoutDrafts(4),
 });
 
@@ -380,6 +380,9 @@ const TournamentEditorModal: React.FC<{
                 </h3>
                 <p className="mt-2 text-sm text-white/70">
                   Cash Crown tournaments use the USD contest lane. Joined tournaments keep their economics locked.
+                </p>
+                <p className="mt-2 text-xs text-white/55">
+                  Open tournaments publish to the Cash Crown lobby. Draft tournaments remain unpublished.
                 </p>
               </div>
               <div className="grid min-w-[220px] gap-2 rounded-2xl border border-white/10 bg-black/25 p-4 text-sm text-white/70">

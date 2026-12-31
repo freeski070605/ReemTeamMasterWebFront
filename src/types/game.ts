@@ -122,6 +122,7 @@ export interface Contest {
   prizePool: number;
   platformFee: number;
   status: 'draft' | 'open' | 'locked' | 'in-progress' | 'completed' | 'cancelled';
+  payoutStructure?: Array<{ rank: number; amount: number; percentage?: number }>;
   participants?: string[];
 }
 

@@ -62,9 +62,9 @@ export type ReemEvent = {
   stakeRtc: number;
   maxPlayers: number;
   maxTables?: number;
-  startTime?: string;
-  registrationOpenAt?: string;
-  registrationCloseAt?: string;
+  startTime?: string | null;
+  registrationOpenAt?: string | null;
+  registrationCloseAt?: string | null;
   prizeLabel?: string;
   rewardText?: string;
   winnerBadgeLabel?: string;
@@ -202,6 +202,44 @@ export const createEmptyEvent = (adminId?: string | null, eventType: ReemEventTy
   };
 };
 
+export const validateEventDraft = (event: ReemEvent): string | null => {
+  if (!event.name.trim()) return "Enter an event name.";
+  if (!event.cribName.trim()) return "Enter a crib name.";
+  if (!/^[a-z0-9-]{1,64}$/.test(event.slug)) return "Use a valid invite slug (letters, numbers, and hyphens).";
+  if (!/^[A-Z0-9-]{3,64}$/.test(event.inviteCode)) return "Use a valid invite code (3-64 letters, numbers, or hyphens).";
+
+  const positiveIntegers = [
+    ["Hand limit", event.handLimit],
+    ["Starting stack", event.startingStackRtc],
+    ["Stake", event.stakeRtc],
+    ["Max players", event.maxPlayers],
+    ["Max tables", event.maxTables ?? 1],
+  ] as const;
+  for (const [label, value] of positiveIntegers) {
+    if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000_000) {
+      return `${label} must be a positive whole number.`;
+    }
+  }
+
+  const dates = [event.startTime, event.registrationOpenAt, event.registrationCloseAt]
+    .filter((value): value is string => Boolean(value));
+  if (dates.some((value) => Number.isNaN(Date.parse(value)))) return "Enter valid event dates and times.";
+  if (event.registrationOpenAt && event.registrationCloseAt
+    && Date.parse(event.registrationCloseAt) < Date.parse(event.registrationOpenAt)) {
+    return "Registration close must be after registration opens.";
+  }
+
+  return null;
+};
+
+const normalizeOptionalEventDate = (value?: string | null) => value?.trim() || null;
+const normalizeEventDates = (event: ReemEvent): ReemEvent => ({
+  ...event,
+  startTime: normalizeOptionalEventDate(event.startTime),
+  registrationOpenAt: normalizeOptionalEventDate(event.registrationOpenAt),
+  registrationCloseAt: normalizeOptionalEventDate(event.registrationCloseAt),
+});
+
 const adminPath = '/admin/rtc-events';
 const publicPath = '/rtc-events';
 
@@ -209,8 +247,8 @@ export const eventRepository = {
   list: async (admin = false) => (await client.get<ReemEvent[]>(admin ? adminPath : publicPath)).data,
   get: async (key: string, admin = false) => (await client.get<ReemEvent>((admin ? adminPath : publicPath) + '/' + encodeURIComponent(key))).data,
   save: async (event: ReemEvent, create: boolean) => (create
-    ? await client.post<ReemEvent>(adminPath, event)
-    : await client.patch<ReemEvent>(adminPath + '/' + event.id, event)).data,
+    ? await client.post<ReemEvent>(adminPath, normalizeEventDates(event))
+    : await client.patch<ReemEvent>(adminPath + '/' + event.id, normalizeEventDates(event))).data,
   updateStatus: async (event: ReemEvent, status: ReemEventStatus) =>
     (await client.patch<ReemEvent>(adminPath + '/' + event.id, { status, updatedAt: event.updatedAt })).data,
   registerPlayer: async (key: string) =>
@@ -238,7 +276,10 @@ export function useRtcEvent(key: string | undefined, admin = false) {
 
 export async function eventAction(action: () => Promise<void>) {
   try { await action(); }
-  catch (error: any) { toast.error(error.response?.data?.message || 'Event request failed. Refresh and try again.'); }
+  catch (error: unknown) {
+    const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+    toast.error(message || 'Event request failed. Refresh and try again.');
+  }
 }
 
 export const calculateEventLeaderboard = (eventPlayers: EventPlayerStats[]): EventPlayerStats[] =>
