@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useRtcEvent, eventAction } from "../utils/reemEventAdmin";
+import React from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { EventForm } from "../components/events/EventForm";
@@ -9,18 +10,18 @@ const AdminEventEdit: React.FC = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [event] = useState<ReemEvent | null>(() => {
-    if (!eventId || eventId === "new") return createEmptyEvent(user?._id);
-    return eventRepository.get(eventId);
-  });
+  const [draft] = React.useState(() => createEmptyEvent(user?._id));
+  const { event: savedEvent, state } = useRtcEvent(eventId, true);
+  if (eventId !== 'new' && state) return <p role="status">{state}</p>;
+  const event = eventId === 'new' ? draft : savedEvent;
 
   if (!event) return <Navigate to="/admin/events" replace />;
 
-  const handleSubmit = (nextEvent: ReemEvent, status: ReemEventStatus) => {
-    const saved = eventRepository.save({ ...nextEvent, status, adminId: user?._id ?? nextEvent.adminId });
+  const handleSubmit = (nextEvent: ReemEvent, status: ReemEventStatus) => eventAction(async () => {
+    const saved = await eventRepository.save({ ...nextEvent, status, adminId: user?._id ?? nextEvent.adminId }, eventId === "new");
     toast.success(`${saved.name} saved as ${status.replace(/_/g, " ")}.`);
     navigate(`/admin/events/${saved.id}`);
-  };
+  });
 
   return (
     <div className="space-y-6">

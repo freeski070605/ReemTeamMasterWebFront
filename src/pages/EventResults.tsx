@@ -1,12 +1,13 @@
-import React, { useState } from "react";
+import { useRtcEvent } from "../utils/reemEventAdmin";
+import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { EventRecapView } from "../components/events/EventRecapView";
-import { ReemEvent, eventRepository } from "../utils/reemEventAdmin";
 
 const EventResults: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [event] = useState<ReemEvent | null>(() => (slug ? eventRepository.get(slug) : null));
+  const { event, state } = useRtcEvent(slug);
+  if (state) return <p role="status">{state}</p>;
 
   if (!event || event.createdBy === "seed-admin") return (
     <section className="rt-panel-strong mx-auto max-w-3xl rounded-3xl p-8 text-center">

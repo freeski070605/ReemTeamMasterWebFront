@@ -3,12 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { CalendarDays, Pause, Play, Plus, RefreshCw, Square, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "../components/ui/Button";
-import { useAuthStore } from "../store/authStore";
 import {
   EVENT_TYPE_LABELS,
   ReemEvent,
   ReemEventStatus,
-  createEmptyEvent,
+  eventAction,
   eventRepository,
   formatEventStatus,
 } from "../utils/reemEventAdmin";
@@ -16,8 +15,7 @@ import { copyTextWithFallback } from "../utils/share";
 
 const AdminEvents: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
-  const [events, setEvents] = useState<ReemEvent[]>(() => eventRepository.list());
+  const [events, setEvents] = useState<ReemEvent[]>([]);
 
   const counts = useMemo(() => ({
     live: events.filter((event) => event.status === "live").length,
@@ -25,25 +23,28 @@ const AdminEvents: React.FC = () => {
     scheduled: events.filter((event) => event.status === "scheduled").length,
   }), [events]);
 
-  const refresh = () => setEvents(eventRepository.list());
+  const [state, setState] = useState('Loading events…');
+  const refresh = React.useCallback(async () => {
+    setState('Loading events…');
+    try { setEvents(await eventRepository.list(true)); setState(''); }
+    catch { setState('Unable to load events. Refresh to retry.'); }
+  }, []);
+  React.useEffect(() => { void refresh(); }, [refresh]);
 
-  const createEvent = () => {
-    const event = eventRepository.save(createEmptyEvent(user?._id));
-    navigate(`/admin/events/${event.id}/edit`);
-  };
+  const createEvent = () => navigate("/admin/events/new");
 
-  const updateStatus = (event: ReemEvent, status: ReemEventStatus) => {
+  const updateStatus = (event: ReemEvent, status: ReemEventStatus) => eventAction(async () => {
     const destructive = status === "canceled" || status === "completed";
     if (destructive && !window.confirm(`${formatEventStatus(status)} ${event.name}? This changes the event state for everyone.`)) {
       return;
     }
-    eventRepository.updateStatus(event.id, status);
-    refresh();
+    await eventRepository.updateStatus(event, status);
+    await refresh();
     toast.success(`${event.name}: ${formatEventStatus(status)}.`);
-  };
+  });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6"><Link to="/admin">← ReemTeam HQ</Link>{state && <p role="status">{state}</p>}
       <section className="rt-panel-strong rounded-[32px] border border-white/12 p-6 md:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -69,6 +70,7 @@ const AdminEvents: React.FC = () => {
       </section>
 
       <section className="grid gap-4">
+        {!state && !events.length && <p>No RTC events yet.</p>}
         {events.map((event) => {
           const activeTables = event.sessions.filter((session) => session.status === "live" || session.status === "paused").length;
           return (
@@ -107,7 +109,7 @@ const AdminEvents: React.FC = () => {
                   <Button size="sm" variant="secondary" onClick={() => updateStatus(event, "completed")}><Square className="mr-1 h-3.5 w-3.5" />Complete</Button>
                   <Button size="sm" variant="danger" onClick={() => updateStatus(event, "canceled")}><X className="mr-1 h-3.5 w-3.5" />Cancel</Button>
                   <Link to={`/admin/events/${event.id}/recap`}><Button size="sm" variant="ghost">View Recap</Button></Link>
-                  <Button size="sm" variant="ghost" onClick={() => void copyTextWithFallback(`${window.location.origin}/events/${event.slug}`)}>Copy Invite</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void copyTextWithFallback(`${window.location.origin}/events/${event.isPrivate ? event.inviteCode : event.slug}`)}>Copy Invite</Button>
                 </div>
               </div>
             </article>

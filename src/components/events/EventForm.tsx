@@ -25,7 +25,7 @@ export const EventForm: React.FC<EventFormProps> = ({ event, onSubmit }) => {
     setDraft(event);
   }, [event]);
 
-  const inviteUrl = useMemo(() => `${window.location.origin}/events/${draft.slug || draft.inviteCode}`, [draft.inviteCode, draft.slug]);
+  const inviteUrl = useMemo(() => `${window.location.origin}/events/${draft.isPrivate ? draft.inviteCode : draft.slug}`, [draft.inviteCode, draft.slug, draft.isPrivate]);
 
   const update = <K extends keyof ReemEvent>(key: K, value: ReemEvent[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));

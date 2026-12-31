@@ -28,13 +28,13 @@ export const EventRecapView: React.FC<EventRecapViewProps> = ({ event, admin = f
   };
 
   const inviteCrew = async () => {
-    await shareOrCopy({ title: event.name, text: buildEventInviteCopy(event), url: `${window.location.origin}/events/${event.slug}` });
+    await shareOrCopy({ title: event.name, text: buildEventInviteCopy(event), url: `${window.location.origin}/events/${event.isPrivate ? event.inviteCode : event.slug}` });
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <section className="rt-panel-strong rounded-[28px] border border-amber-200/25 bg-gradient-to-br from-amber-950/60 to-black/40 p-6 md:p-8">
-        <div className="text-[11px] uppercase tracking-[0.2em] text-amber-100/70">{event.createdBy === "seed-admin" ? "Example event" : "Local event"} / {event.status === "completed" ? "Final results" : "Current standings"}</div>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-amber-100/70">RTC event / {event.status === "completed" ? "Final results" : "Current standings"}</div>
         <Trophy className="mt-4 h-9 w-9 text-amber-200" />
         <h1 className="mt-3 text-4xl rt-page-title">{event.name}</h1>
         <p className="mt-3 text-sm text-white/70">{event.handLimit} hands | RTC standings</p>

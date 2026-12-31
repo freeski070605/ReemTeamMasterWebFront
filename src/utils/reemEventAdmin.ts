@@ -1,3 +1,6 @@
+import client from '../api/client';
+import { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { RoundReceipt } from "./reemEvents";
 
 export type ReemEventType = "quick_smoke" | "friday_night_reem" | "crown_room" | "custom";
@@ -144,7 +147,7 @@ export const EVENT_DEFAULTS: Record<ReemEventType, Pick<ReemEvent, "handLimit" |
   },
 };
 
-const STORAGE_KEY = "reemteam-admin-events:v1";
+
 
 const nowIso = () => new Date().toISOString();
 const fallbackRandom = () => Math.random().toString(36).slice(2, 8);
@@ -167,7 +170,7 @@ export const createEmptyEvent = (adminId?: string | null, eventType: ReemEventTy
   return {
     id: `evt_${Date.now()}_${fallbackRandom()}`,
     name,
-    slug: slugifyEvent(name),
+    slug: slugifyEvent(name) + "-" + fallbackRandom(),
     inviteCode: makeInviteCode(name),
     eventType,
     status: "draft",
@@ -199,184 +202,44 @@ export const createEmptyEvent = (adminId?: string | null, eventType: ReemEventTy
   };
 };
 
-const seedPlayers = (startingStackRtc: number): EventPlayerStats[] => [
-  {
-    playerId: "ace",
-    playerName: "Ace",
-    startingStackRtc,
-    currentStackRtc: startingStackRtc + 8000,
-    netRtc: 8000,
-    handsWon: 4,
-    reems: 2,
-    successfulDrops: 1,
-    failedDrops: 0,
-    biggestPayoutRtc: 5000,
-    finalHandScore: 9,
-    averagePoints: 14,
-  },
-  {
-    playerId: "cash",
-    playerName: "Cash",
-    startingStackRtc,
-    currentStackRtc: startingStackRtc + 2500,
-    netRtc: 2500,
-    handsWon: 3,
-    reems: 1,
-    successfulDrops: 2,
-    failedDrops: 1,
-    biggestPayoutRtc: 3000,
-    finalHandScore: 11,
-    averagePoints: 16,
-  },
-  {
-    playerId: "blaze",
-    playerName: "Blaze",
-    startingStackRtc,
-    currentStackRtc: startingStackRtc - 1500,
-    netRtc: -1500,
-    handsWon: 2,
-    reems: 0,
-    successfulDrops: 1,
-    failedDrops: 1,
-    biggestPayoutRtc: 2000,
-    finalHandScore: 13,
-    averagePoints: 12,
-  },
-  {
-    playerId: "drift",
-    playerName: "Drift",
-    startingStackRtc,
-    currentStackRtc: startingStackRtc - 9000,
-    netRtc: -9000,
-    handsWon: 1,
-    reems: 0,
-    successfulDrops: 0,
-    failedDrops: 3,
-    biggestPayoutRtc: 1000,
-    finalHandScore: 27,
-    averagePoints: 21,
-  },
-];
-
-const createSeedEvents = (): ReemEvent[] => {
-  const friday = createEmptyEvent("seed-admin", "friday_night_reem");
-  friday.status = "registration_open";
-  friday.name = "Friday Night Reem";
-  friday.slug = "friday-night-reem";
-  friday.inviteCode = "FNR12";
-  friday.registeredPlayers = seedPlayers(friday.startingStackRtc).slice(0, 3);
-
-  const quick = createEmptyEvent("seed-admin", "quick_smoke");
-  quick.status = "scheduled";
-  quick.name = "Quick Smoke: Late Table";
-  quick.slug = "quick-smoke-late-table";
-  quick.inviteCode = "SMOKE8";
-  quick.cribName = "The Basement";
-
-  const crown = createEmptyEvent("seed-admin", "crown_room");
-  crown.status = "completed";
-  crown.name = "Crown Room Invite";
-  crown.slug = "crown-room-invite";
-  crown.inviteCode = "CROWN16";
-  crown.isPublic = false;
-  crown.isPrivate = true;
-  crown.registeredPlayers = seedPlayers(crown.startingStackRtc);
-  crown.sessions = [
-    {
-      eventId: crown.id,
-      tableId: "table-crown-room",
-      players: crown.registeredPlayers,
-      currentHandNumber: crown.handLimit,
-      status: "completed",
-      leaderboard: calculateEventLeaderboard(crown.registeredPlayers),
-      receipts: [],
-      completedAt: nowIso(),
-    },
-  ];
-
-  return [friday, quick, crown].map((event) => ({ ...event, updatedAt: nowIso() }));
-};
-
-const readStoredEvents = (): ReemEvent[] => {
-  if (typeof window === "undefined") return createSeedEvents();
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    const seeded = createSeedEvents();
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-    return seeded;
-  }
-
-  try {
-    return JSON.parse(raw) as ReemEvent[];
-  } catch {
-    const seeded = createSeedEvents();
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-    return seeded;
-  }
-};
-
-const writeStoredEvents = (events: ReemEvent[]) => {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-};
+const adminPath = '/admin/rtc-events';
+const publicPath = '/rtc-events';
 
 export const eventRepository = {
-  list: () => readStoredEvents(),
-  get: (idOrSlug: string) => readStoredEvents().find((event) => event.id === idOrSlug || event.slug === idOrSlug || event.inviteCode === idOrSlug) ?? null,
-  save: (event: ReemEvent) => {
-    const events = readStoredEvents();
-    const nextEvent = { ...event, slug: event.slug || slugifyEvent(event.name), inviteCode: event.inviteCode || makeInviteCode(event.name), updatedAt: nowIso() };
-    const index = events.findIndex((item) => item.id === nextEvent.id);
-    const next = index >= 0 ? events.map((item) => (item.id === nextEvent.id ? nextEvent : item)) : [nextEvent, ...events];
-    writeStoredEvents(next);
-    return nextEvent;
-  },
-  updateStatus: (id: string, status: ReemEventStatus) => {
-    const event = eventRepository.get(id);
-    if (!event) return null;
-    return eventRepository.save({
-      ...event,
-      status,
-      sessions:
-        status === "live" && event.sessions.length === 0
-          ? [
-              {
-                eventId: event.id,
-                tableId: `evt_table_${event.id.slice(-6)}`,
-                players: event.registeredPlayers,
-                currentHandNumber: 1,
-                status,
-                leaderboard: calculateEventLeaderboard(event.registeredPlayers),
-                receipts: event.receipts,
-              },
-            ]
-          : event.sessions.map((session) => ({ ...session, status })),
-    });
-  },
-  registerPlayer: (idOrSlug: string, player: Pick<EventPlayerStats, "playerId" | "playerName">) => {
-    const event = eventRepository.get(idOrSlug);
-    if (!event) return null;
-    if (event.registeredPlayers.some((entry) => entry.playerId === player.playerId)) return event;
-    if (event.registeredPlayers.length >= event.maxPlayers * (event.maxTables ?? 1)) return event;
-    return eventRepository.save({
-      ...event,
-      registeredPlayers: [
-        ...event.registeredPlayers,
-        {
-          ...player,
-          startingStackRtc: event.startingStackRtc,
-          currentStackRtc: event.startingStackRtc,
-          netRtc: 0,
-          handsWon: 0,
-          reems: 0,
-          successfulDrops: 0,
-          failedDrops: 0,
-          biggestPayoutRtc: 0,
-        },
-      ],
-    });
-  },
+  list: async (admin = false) => (await client.get<ReemEvent[]>(admin ? adminPath : publicPath)).data,
+  get: async (key: string, admin = false) => (await client.get<ReemEvent>((admin ? adminPath : publicPath) + '/' + encodeURIComponent(key))).data,
+  save: async (event: ReemEvent, create: boolean) => (create
+    ? await client.post<ReemEvent>(adminPath, event)
+    : await client.patch<ReemEvent>(adminPath + '/' + event.id, event)).data,
+  updateStatus: async (event: ReemEvent, status: ReemEventStatus) =>
+    (await client.patch<ReemEvent>(adminPath + '/' + event.id, { status, updatedAt: event.updatedAt })).data,
+  registerPlayer: async (key: string) =>
+    (await client.post<ReemEvent>(publicPath + '/' + encodeURIComponent(key) + '/register')).data,
 };
+
+export const eventLinkKey = (event: ReemEvent) => event.isPrivate ? event.inviteCode : event.slug;
+
+export function useRtcEvent(key: string | undefined, admin = false) {
+  const [event, setEvent] = useState<ReemEvent | null>(null);
+  const [state, setState] = useState('Loading event…');
+  useEffect(() => {
+    let active = true;
+    if (!key || key === 'new') { setState(''); return; }
+    setState('Loading event…');
+    eventRepository.get(key, admin).then(value => {
+      if (active) { setEvent(value); setState(''); }
+    }).catch(error => {
+      if (active) { setEvent(null); setState(error.response?.status === 404 ? '' : 'Unable to load event. Refresh to retry.'); }
+    });
+    return () => { active = false; };
+  }, [key, admin]);
+  return { event, setEvent, state };
+}
+
+export async function eventAction(action: () => Promise<void>) {
+  try { await action(); }
+  catch (error: any) { toast.error(error.response?.data?.message || 'Event request failed. Refresh and try again.'); }
+}
 
 export const calculateEventLeaderboard = (eventPlayers: EventPlayerStats[]): EventPlayerStats[] =>
   [...eventPlayers].sort((a, b) => {

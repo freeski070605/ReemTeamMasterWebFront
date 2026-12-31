@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import { useRtcEvent } from "../utils/reemEventAdmin";
+import React from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { EventRecapView } from "../components/events/EventRecapView";
-import { ReemEvent, eventRepository } from "../utils/reemEventAdmin";
 
 const AdminEventRecap: React.FC = () => {
   const { eventId } = useParams<{ eventId: string }>();
-  const [event] = useState<ReemEvent | null>(() => (eventId ? eventRepository.get(eventId) : null));
+  const { event, state } = useRtcEvent(eventId, true);
+  if (state) return <p role="status">{state}</p>;
 
   if (!event) return <Navigate to="/admin/events" replace />;
 

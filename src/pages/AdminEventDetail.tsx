@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useRtcEvent, eventAction } from "../utils/reemEventAdmin";
+import React from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Copy, Pause, Play, Square, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "../components/ui/Button";
 import {
   EVENT_TYPE_LABELS,
-  ReemEvent,
   ReemEventStatus,
   calculateEventLeaderboard,
   eventRepository,
@@ -17,25 +17,24 @@ import { copyTextWithFallback } from "../utils/share";
 const AdminEventDetail: React.FC = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
-  const [event, setEvent] = useState<ReemEvent | null>(() => (eventId ? eventRepository.get(eventId) : null));
+  const { event, setEvent, state } = useRtcEvent(eventId, true);
+  if (state) return <p role="status">{state}</p>;
 
   if (!eventId || !event) return <Navigate to="/admin/events" replace />;
 
-  const inviteUrl = `${window.location.origin}/events/${event.slug}`;
+  const inviteUrl = `${window.location.origin}/events/${event.isPrivate ? event.inviteCode : event.slug}`;
   const leaderboard = calculateEventLeaderboard(event.registeredPlayers);
   const activeSession = event.sessions[0];
 
-  const refresh = () => setEvent(eventRepository.get(eventId));
 
-  const updateStatus = (status: ReemEventStatus) => {
+  const updateStatus = (status: ReemEventStatus) => eventAction(async () => {
     const destructive = status === "canceled" || status === "completed";
     if (destructive && !window.confirm(`${formatEventStatus(status)} ${event.name}? This may end player access to the event.`)) {
       return;
     }
-    eventRepository.updateStatus(event.id, status);
-    refresh();
+    setEvent(await eventRepository.updateStatus(event, status));
     toast.success(`${event.name}: ${formatEventStatus(status)}.`);
-  };
+  });
 
   return (
     <div className="space-y-6">

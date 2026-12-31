@@ -15,7 +15,7 @@ import {
   markQuickPlayIntroSeen,
   resolveActivationExperience,
 } from '../utils/activationExperience';
-import { eventRepository, formatEventStatus } from '../utils/reemEventAdmin';
+import { ReemEvent, eventRepository, formatEventStatus } from '../utils/reemEventAdmin';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -82,18 +82,14 @@ const Home: React.FC = () => {
     void trackEvent(ANALYTICS_EVENTS.howToPlayClick, { source: 'home' });
   };
 
-  const upcomingEvents = useMemo(() => {
-    try {
-      return eventRepository.list()
-        .filter((event) => event.isPublic && !event.isPrivate && event.createdBy !== 'seed-admin')
-        .filter((event) => event.adminId !== 'seed-admin')
-        .filter((event) => event.status === 'scheduled' || event.status === 'registration_open')
-        .filter((event) => !event.startTime || new Date(event.startTime).getTime() >= Date.now())
-        .sort((a, b) => (a.startTime || '9999').localeCompare(b.startTime || '9999'))
-        .slice(0, 3);
-    } catch {
-      return [];
-    }
+  const [upcomingEvents, setUpcomingEvents] = useState<ReemEvent[]>([]);
+  const [eventState, setEventState] = useState('Loading events…');
+  useEffect(() => {
+    let active = true;
+    eventRepository.list().then(events => {
+      if (active) { setUpcomingEvents(events.slice(0, 3)); setEventState('No public upcoming events are available.'); }
+    }).catch(() => { if (active) setEventState('Upcoming events could not be loaded.'); });
+    return () => { active = false; };
   }, []);
 
   const featuredContest = overview?.featuredContest;
@@ -197,7 +193,7 @@ const Home: React.FC = () => {
                   </li>
                 ))}
               </ul>
-            ) : <div className="rt-home-empty"><h3 className="rt-page-title">Stay ready for the next event.</h3><p>No public upcoming events are available on this device.</p></div>}
+            ) : <div className="rt-home-empty"><h3 className="rt-page-title">Stay ready for the next event.</h3><p>{eventState}</p></div>}
           </article>
         </div>
       </section>

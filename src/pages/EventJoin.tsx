@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useRtcEvent, eventAction } from "../utils/reemEventAdmin";
+import React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CalendarDays, Copy, Lock, Trophy, CheckCircle2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -6,7 +7,6 @@ import { Button } from "../components/ui/Button";
 import { useAuthStore } from "../store/authStore";
 import {
   EVENT_TYPE_LABELS,
-  ReemEvent,
   buildEventInviteCopy,
   eventRepository,
   formatEventStatus,
@@ -18,7 +18,8 @@ const EventJoin: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const [event, setEvent] = useState<ReemEvent | null>(() => (slug ? eventRepository.get(slug) : null));
+  const { event, setEvent, state } = useRtcEvent(slug);
+  if (state) return <p role="status">{state}</p>;
 
   if (!slug || !event || event.createdBy === "seed-admin") return (
     <section className="rt-panel-strong mx-auto max-w-3xl rounded-3xl p-8 text-center">
@@ -33,20 +34,20 @@ const EventJoin: React.FC = () => {
   const registered = event.registeredPlayers.length;
   const hasSeat = registered < capacity;
   const joined = !!user?._id && event.registeredPlayers.some((player) => player.playerId === user._id);
-  const inviteUrl = `${window.location.origin}/events/${event.slug}`;
+  const inviteUrl = `${window.location.origin}/events/${event.isPrivate ? event.inviteCode : event.slug}`;
 
-  const joinEvent = () => {
+  const joinEvent = () => eventAction(async () => {
     if (!isAuthenticated || !user) {
-      navigate(`/login?redirect=/events/${event.slug}`);
+      navigate(`/login?redirect=/events/${event.isPrivate ? event.inviteCode : event.slug}`);
       return;
     }
     if (!["registration_open", "live"].includes(event.status)) return;
-    const next = eventRepository.registerPlayer(event.id, { playerId: user._id, playerName: user.username });
+    const next = await eventRepository.registerPlayer(slug);
     if (next) {
       setEvent(next);
       toast.success(joined ? "You're already in." : "You're registered for the event.");
     }
-  };
+  });
 
   const primaryLabel =
     event.status === "registration_open"
@@ -74,7 +75,7 @@ const EventJoin: React.FC = () => {
 
   const handlePrimary = () => {
     if (event.status === "completed") {
-      navigate(`/events/${event.slug}/results`);
+      navigate(`/events/${event.isPrivate ? event.inviteCode : event.slug}/results`);
       return;
     }
     joinEvent();
@@ -89,7 +90,7 @@ const EventJoin: React.FC = () => {
               <CalendarDays className="h-4 w-4" />
               {EVENT_TYPE_LABELS[event.eventType]}
             </div>
-            <p className="mt-3 text-sm text-amber-100">RTC event | Stored on this device</p>
+            <p className="mt-3 text-sm text-amber-100">RTC event</p>
             <h1 className="mt-5 text-4xl rt-page-title">{event.name}</h1>
             <p className="mt-3 max-w-2xl text-sm text-white/72">{event.tagline}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -156,7 +157,7 @@ const EventJoin: React.FC = () => {
 
       <div className="flex flex-wrap gap-3">
         <Link to="/tables"><Button variant="ghost">Back to Lobby</Button></Link>
-        {event.status === "completed" ? <Link to={`/events/${event.slug}/results`}><Button variant="secondary">View Results</Button></Link> : null}
+        {event.status === "completed" ? <Link to={`/events/${event.isPrivate ? event.inviteCode : event.slug}/results`}><Button variant="secondary">View Results</Button></Link> : null}
       </div>
     </div>
   );

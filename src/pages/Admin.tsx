@@ -1,3 +1,5 @@
+import { PlayerCrm, HqSummary, HqOperations, HqSection, hqSections } from './HqOperations';
+import { Link } from 'react-router-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -35,7 +37,7 @@ import { useAuthStore } from '../store/authStore';
 import { USER_ROLES, UserRole, roleAtLeast } from '../types/roles';
 import { formatRTCCompactAmount } from '../utils/rtcCurrency';
 
-type AdminSection =
+type AdminSection = HqSection | 'events'
   | 'dashboard'
   | 'operations'
   | 'users'
@@ -85,8 +87,10 @@ const SECTIONS: Array<{ id: AdminSection; label: string; icon: React.ReactNode }
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
   { id: 'operations', label: 'People & Funds', icon: <Wallet className="h-4 w-4" /> },
   { id: 'tables', label: 'Tables', icon: <Table className="h-4 w-4" /> },
-  { id: 'tournaments', label: 'Tournaments', icon: <Trophy className="h-4 w-4" /> },
+  { id: 'tournaments', label: 'Cash Crown tournaments', icon: <Trophy className="h-4 w-4" /> },
   { id: 'metrics', label: 'System Metrics', icon: <Activity className="h-4 w-4" /> },
+  { id: 'events', label: 'RTC events', icon: <Trophy className="h-4 w-4" /> },
+  ...Object.entries(hqSections).map(([id, label]) => ({ id: id as HqSection, label, icon: <Activity className="h-4 w-4" /> })),
   { id: 'audits', label: 'Audit Logs', icon: <Shield className="h-4 w-4" /> },
 ];
 
@@ -99,6 +103,17 @@ const INITIAL_LOADING: Record<AdminSection, boolean> = {
   tables: false,
   tournaments: false,
   metrics: false,
+  events: false,
+  cribs: false,
+  signals: false,
+  plays: false,
+  campaigns: false,
+  drafts: false,
+  performance: false,
+  referrals: false,
+  support: false,
+  settings: false,
+  health: false,
   audits: false,
 };
 
@@ -442,7 +457,7 @@ const TournamentEditorModal: React.FC<{
               />
             </div>
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+            <div className="mt-6 rounded-2xl border border-white/10 bg-[#131911] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-xs uppercase tracking-[0.18em] text-white/45">Payout Rules</div>
@@ -508,6 +523,7 @@ const TournamentEditorModal: React.FC<{
 
 const Admin: React.FC = () => {
   const { user } = useAuthStore();
+  const [revision, setRevision] = useState(0);
   const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
   const [loading, setLoading] = useState<Record<AdminSection, boolean>>(INITIAL_LOADING);
   const [actionPending, setActionPending] = useState(false);
@@ -1101,6 +1117,7 @@ const Admin: React.FC = () => {
   const renderDashboard = () => {
     return (
       <section className="space-y-4">
+        <HqSummary revision={revision} open={setActiveSection} />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl border border-white/10 bg-[#121926] p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-white/50">Total Users</div>
@@ -1121,7 +1138,7 @@ const Admin: React.FC = () => {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <h3 className="text-xl rt-page-title">Financial Snapshot</h3>
             <div className="mt-3 grid gap-3 text-sm text-white/75">
               <div className="flex justify-between">
@@ -1139,7 +1156,7 @@ const Admin: React.FC = () => {
             </div>
           </article>
 
-          <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <h3 className="text-xl rt-page-title">Runtime</h3>
             <div className="mt-3 grid gap-2 text-sm text-white/75">
               <div className="flex justify-between">
@@ -1175,7 +1192,7 @@ const Admin: React.FC = () => {
               <div className="text-3xl rt-page-title text-white">
                 {canAdmin ? users.length : walletSearchResults.length}
               </div>
-              <Users className="h-5 w-5 text-cyan-200/75" />
+              <Users className="h-5 w-5 text-amber-200/75" />
             </div>
           </article>
           <article className="rounded-2xl border border-white/10 bg-[#121926] p-4">
@@ -1206,7 +1223,7 @@ const Admin: React.FC = () => {
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1.12fr_0.88fr]">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <h3 className="text-xl rt-page-title">People And Wallet Lookup</h3>
@@ -1337,7 +1354,7 @@ const Admin: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-xl rt-page-title">Selected Account</h3>
@@ -1449,6 +1466,7 @@ const Admin: React.FC = () => {
                   </div>
                 </div>
 
+                {canAdmin && <PlayerCrm key={activeProfile.user.id} id={activeProfile.user.id} />}
                 {canAdmin && renderVipManagement(activeProfile.user)}
               </div>
             )}
@@ -1456,7 +1474,7 @@ const Admin: React.FC = () => {
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-xl rt-page-title">Recent Account Activity</h3>
@@ -1508,7 +1526,7 @@ const Admin: React.FC = () => {
             )}
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <h3 className="text-xl rt-page-title">Withdrawal Queue</h3>
@@ -1600,7 +1618,7 @@ const Admin: React.FC = () => {
   const renderUsers = () => {
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h3 className="text-xl rt-page-title">User Search</h3>
@@ -1624,7 +1642,7 @@ const Admin: React.FC = () => {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
                 <tr>
@@ -1665,7 +1683,7 @@ const Admin: React.FC = () => {
             </table>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <h3 className="text-xl rt-page-title">Profile Actions</h3>
             {!selectedProfile ? (
               <p className="mt-4 text-sm text-white/60">Select a user to view profile controls.</p>
@@ -1738,7 +1756,7 @@ const Admin: React.FC = () => {
 
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <div className="flex flex-col gap-3">
             <div>
               <h3 className="text-xl rt-page-title">Wallet Inspection</h3>
@@ -1768,7 +1786,7 @@ const Admin: React.FC = () => {
         </div>
 
         {walletSearchResults.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
                 <tr>
@@ -1800,12 +1818,12 @@ const Admin: React.FC = () => {
         )}
 
         {!walletProfile ? (
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-6 text-sm text-white/60">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-6 text-sm text-white/60">
             Search and load a wallet to manage balances and transaction history.
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
               <div className="text-xs uppercase tracking-[0.18em] text-white/50">Loaded Wallet</div>
               <div className="mt-2 text-lg text-white">{walletProfile.user.username}</div>
               <div className="text-xs text-white/55">{walletProfile.user.email}</div>
@@ -1813,21 +1831,21 @@ const Admin: React.FC = () => {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+              <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
                 <div className="text-xs uppercase tracking-[0.18em] text-white/50">USD Balance</div>
                 <div className="mt-2 text-2xl rt-page-title">{formatCurrency(activeWallet?.usdBalance)}</div>
               </article>
-              <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+              <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
                 <div className="text-xs uppercase tracking-[0.18em] text-white/50">RTC Balance</div>
                 <div className="mt-2 text-2xl rt-page-title">{formatRtc(activeWallet?.rtcBalance)}</div>
               </article>
-              <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+              <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
                 <div className="text-xs uppercase tracking-[0.18em] text-white/50">Pending Withdrawals</div>
                 <div className="mt-2 text-2xl rt-page-title">{formatCurrency(activeWallet?.pendingWithdrawals)}</div>
               </article>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xl rt-page-title">Adjust Balance</h3>
@@ -1839,7 +1857,7 @@ const Admin: React.FC = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
                   <tr>
@@ -1877,7 +1895,7 @@ const Admin: React.FC = () => {
   const renderWithdrawals = () => {
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h3 className="text-xl rt-page-title">Withdrawal Queue</h3>
@@ -1905,7 +1923,7 @@ const Admin: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
               <tr>
@@ -1965,7 +1983,7 @@ const Admin: React.FC = () => {
   const renderTables = () => {
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h3 className="text-xl rt-page-title">Table Operations</h3>
@@ -1993,15 +2011,15 @@ const Admin: React.FC = () => {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-white/50">Total Tables</div>
             <div className="mt-2 text-2xl rt-page-title">{tables.length}</div>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-white/50">Live Tables</div>
             <div className="mt-2 text-2xl rt-page-title">{liveTableCount}</div>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <article className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-white/50">Non-Live Tables</div>
             <div className="mt-2 text-2xl rt-page-title">{waitingTableCount}</div>
           </article>
@@ -2009,7 +2027,7 @@ const Admin: React.FC = () => {
 
         <div className="grid gap-4 lg:grid-cols-2">
           {tables.map((table) => (
-            <article key={table.tableId} className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+            <article key={table.tableId} className="rounded-2xl border border-white/10 bg-[#131911] p-4">
               <div className="flex items-start justify-between">
                 <div>
                   <h4 className="text-lg rt-page-title">{table.name}</h4>
@@ -2051,13 +2069,13 @@ const Admin: React.FC = () => {
             </article>
           ))}
           {tables.length === 0 && (
-            <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-6 text-sm text-white/55">
+            <div className="rounded-2xl border border-white/10 bg-[#131911] p-6 text-sm text-white/55">
               No tables found in this filter.
             </div>
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <h3 className="text-xl rt-page-title">Match Lookup</h3>
           <div className="mt-3 flex flex-col gap-2 md:flex-row md:items-center">
             <input
@@ -2087,7 +2105,7 @@ const Admin: React.FC = () => {
     return (
       <section className="space-y-4">
         <div className="grid gap-4 lg:grid-cols-[1.35fr_0.95fr]">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-xl rt-page-title">Tournament Sessions</h3>
@@ -2119,7 +2137,7 @@ const Admin: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-white/45">Guardrails</div>
             <div className="mt-3 space-y-2 text-sm text-white/65">
               <div>Joined tournaments can still be opened or locked, but their buy-in math stays frozen.</div>
@@ -2129,7 +2147,7 @@ const Admin: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
               <tr>
@@ -2204,7 +2222,7 @@ const Admin: React.FC = () => {
   const renderMetrics = () => {
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4 flex items-center justify-between">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4 flex items-center justify-between">
           <div>
             <h3 className="text-xl rt-page-title">System Metrics</h3>
             <p className="text-xs text-white/55">Runtime, throughput, and treasury posture.</p>
@@ -2213,7 +2231,7 @@ const Admin: React.FC = () => {
             Refresh
           </Button>
         </div>
-        <pre className="max-h-[560px] overflow-auto rounded-2xl border border-white/10 bg-[#0f1622] p-4 text-xs text-white/70">
+        <pre className="max-h-[560px] overflow-auto rounded-2xl border border-white/10 bg-[#131911] p-4 text-xs text-white/70">
           {JSON.stringify(metrics, null, 2)}
         </pre>
       </section>
@@ -2225,7 +2243,7 @@ const Admin: React.FC = () => {
 
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <div className="rounded-2xl border border-white/10 bg-[#131911] p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h3 className="text-xl rt-page-title">Audit Logs</h3>
@@ -2258,7 +2276,7 @@ const Admin: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0f1622]">
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#131911]">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-white/10 text-xs uppercase tracking-[0.14em] text-white/50">
               <tr>
@@ -2293,7 +2311,7 @@ const Admin: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0f1622] px-4 py-3 text-sm text-white/70">
+        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#131911] px-4 py-3 text-sm text-white/70">
           <div>Page {auditResponse?.page || 1} of {totalPages}</div>
           <div className="flex items-center gap-2">
             <Button
@@ -2330,13 +2348,15 @@ const Admin: React.FC = () => {
     if (!availableSections.some((section) => section.id === activeSection)) {
       if (availableSections.length === 0) {
         return (
-          <div className="rounded-2xl border border-white/10 bg-[#0f1622] p-6 text-sm text-white/60">
+          <div className="rounded-2xl border border-white/10 bg-[#131911] p-6 text-sm text-white/60">
             No admin sections are available for this role.
           </div>
         );
       }
       return null;
     }
+    if (activeSection in hqSections) return <HqOperations key={activeSection} section={activeSection as HqSection} revision={revision} />;
+    if (activeSection === 'events') return <Link to="/admin/events">Open RTC events</Link>;
     if (activeSection === 'dashboard') return renderDashboard();
     if (activeSection === 'operations') return renderOperations();
     if (activeSection === 'users') return renderUsers();
@@ -2349,25 +2369,26 @@ const Admin: React.FC = () => {
   };
 
   return (
-    <div className="rt-landscape-compact-card relative min-h-[78vh] overflow-visible rounded-3xl border border-white/10 bg-[#090d14] lg:overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_360px_at_10%_0%,rgba(0,196,255,0.15),transparent_66%),radial-gradient(780px_340px_at_90%_6%,rgba(41,255,160,0.14),transparent_64%),linear-gradient(180deg,#070a11,#0b111a_55%,#070a11)]" />
+    <div className="rt-landscape-compact-card relative min-h-[78vh] overflow-visible rounded-3xl border border-white/10 bg-[#090c09] lg:overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_360px_at_10%_0%,rgba(212,171,70,0.15),transparent_66%),radial-gradient(780px_340px_at_90%_6%,rgba(41,255,160,0.14),transparent_64%),linear-gradient(180deg,#070a11,#10150f_55%,#070a11)]" />
       <div className="grid min-h-[78vh] lg:grid-cols-[260px_1fr]">
-        <aside className="border-b border-white/10 bg-[#0b111a]/85 p-4 backdrop-blur-xl lg:border-b-0 lg:border-r">
+        <aside className="border-b border-white/10 bg-[#10150f]/85 p-4 backdrop-blur-xl lg:border-b-0 lg:border-r">
           <div className="mb-6 rounded-2xl border border-white/10 bg-black/20 p-4">
-            <div className="text-xs uppercase tracking-[0.18em] text-cyan-200/70">Admin Ops</div>
-            <h1 className="mt-2 text-2xl rt-page-title">Operations Panel</h1>
+            <div className="text-xs uppercase tracking-[0.18em] text-amber-200/70">ReemTeam HQ</div>
+            <h1 className="mt-2 text-2xl rt-page-title">Command Center</h1>
             <p className="mt-2 text-xs text-white/55">Secure controls for platform, funds, and live sessions.</p>
           </div>
 
           <nav className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
             {availableSections.map((section) => {
+              if (section.id === 'events') return <Link key="events" to="/admin/events" className="flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm">{section.icon} RTC events</Link>;
               const active = section.id === activeSection;
               return (
                 <button
                   key={section.id}
                   className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm transition lg:w-full ${
                     active
-                      ? 'bg-cyan-400/20 text-cyan-100 border border-cyan-300/35'
+                      ? 'bg-amber-400/20 text-amber-100 border border-amber-300/35'
                       : 'text-white/70 hover:bg-white/5 hover:text-white'
                   }`}
                   onClick={() => setActiveSection(section.id)}
@@ -2380,8 +2401,8 @@ const Admin: React.FC = () => {
           </nav>
         </aside>
 
-        <main className="p-4 md:p-6">
-          <header className="rt-landscape-compact-card mb-5 rounded-2xl border border-white/10 bg-[#0f1622] p-4">
+        <main className="min-w-0 p-4 md:p-6">
+          <header className="rt-landscape-compact-card mb-5 rounded-2xl border border-white/10 bg-[#131911] p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="text-xs uppercase tracking-[0.18em] text-white/45">Active Section</div>
@@ -2393,6 +2414,7 @@ const Admin: React.FC = () => {
                 variant="secondary"
                 size="sm"
                 onClick={() => {
+                  if (activeSection === 'dashboard' || activeSection in hqSections) setRevision(value => value + 1);
                   if (activeSection === 'dashboard' || activeSection === 'metrics') void loadMetrics();
                   if (activeSection === 'operations') {
                     void runOperationsSearch();

@@ -58,8 +58,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         { to: '/account', label: 'Account' },
       ];
       if (user?.role && hasAdminTabAccess(user.role)) {
-        links.push({ to: '/admin', label: 'Admin' });
-        links.push({ to: '/admin/events', label: 'Event Admin' });
+        links.push({ to: '/admin', label: 'ReemTeam HQ' });
       }
       return links;
     },
